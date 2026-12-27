@@ -2,6 +2,11 @@
 // Only complete c000 surveys are accepted. No path, audio or expression
 // records are taken from the JSON, even if extra fields were injected.
 export const voiceTiers = Object.freeze(['轻', '中', '重', '满力'])
+export const pressureThresholds = Object.freeze([.4, .78, 1])
+export function pressureTier(pressure) {
+  const tier=pressureThresholds.findIndex(limit=>pressure<limit)
+  return tier<0 ? 3 : tier
+}
 
 // Keep the complete survey format so a page export can be used for another
 // build. Only copy marks, including those for takes absent from this page.
@@ -179,7 +184,7 @@ export function makePlaylist(sounds, random=Math.random) {
   const bags=groups.map(()=>[])
   const previous=[]
   return pressure=>{
-    const tier=pressure<.4?0:pressure<.78?1:pressure>=1 && groups[3].length?3:2
+    const tier=Math.min(pressureTier(pressure),groups[3].length?3:2)
     const bag=bags[tier]
     if (!bag.length) {
       bag.push(...groups[tier])

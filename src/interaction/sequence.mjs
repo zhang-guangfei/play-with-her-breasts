@@ -6,7 +6,7 @@ export const rollCue=(elapsed,side)=>cue(palmRoll,elapsed%seconds,side)
 
 // Use the same time base as the physics step. Rendering and the browser's
 // wall clock never advance a clip, so pause, frame-step and slow motion agree.
-export function createSequence({select, button, playAll, caption, begin, end}) {
+export function createSequence({select, button, playAll, caption, begin, end, changed}) {
   const number=c=>String(c.number).padStart(2,'0')+'  '+c.title
   for (const clip of clips) {
     const option=new Option(number(clip),clip.id)
@@ -14,7 +14,7 @@ export function createSequence({select, button, playAll, caption, begin, end}) {
     select.add(option)
   }
   const bar=caption.querySelector('i')
-  let list=[], clip, tick=0, index=0, time=0
+  let list=[], clip, tick=0, index=0, time=0, repeating=false
   function enter() {
     clip=list[index]
     select.value=clip.id
@@ -23,16 +23,21 @@ export function createSequence({select, button, playAll, caption, begin, end}) {
     caption.querySelector('b').textContent=number(clip)
     caption.querySelector('span').textContent=clip.note
     bar.style.width='0%'
+    changed?.()
   }
   function stop() {
     clip=null
+    repeating=false
     caption.hidden=true
     delete caption.dataset.clip
     button.setAttribute('aria-pressed','false')
     playAll.setAttribute('aria-pressed','false')
     button.textContent='播放动作'
+    changed?.()
   }
-  function start(all=false) {
+  function start(all=false, repeatOne=false) {
+    // Only the three single-clip shortcuts repeat. A full playlist always ends.
+    repeating=!all && repeatOne
     list=all?clips:clips.filter(c=>c.id===select.value)
     tick=index=time=0
     button.setAttribute('aria-pressed','true')
@@ -63,6 +68,11 @@ export function createSequence({select, button, playAll, caption, begin, end}) {
   function advance(hz) {
     if (!clip) return
     tick++
+    if (repeating && tick>=hz*seconds) {
+      tick=time=0
+      enter()
+      return
+    }
     const next=Math.floor(tick/(hz*seconds))
     if (next>=list.length) return end()
     if (next!==index) {
@@ -74,5 +84,7 @@ export function createSequence({select, button, playAll, caption, begin, end}) {
   }
   stop()
   return {start, stop, advance, skip, get action(){return clip?.id}, get running(){return !!clip}, get continuous(){return !!clip && list===clips},
+    rebind() { if (clip) begin(clip) },
+    get loop(){return repeating ? clip?.id : null},
     sample(side){return clip ? cue(clip,time,side) : null}}
 }

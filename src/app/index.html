@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>玩奶子吧</title>
@@ -13,6 +13,7 @@
   <span id="logo" aria-hidden="true"><!--logo--></span>
   <h1>玩奶子吧</h1>
   <span class="grow"></span><span id="fps"></span>
+  <button id="advanced" data-icon="sliders" aria-controls="dock panels" aria-label="高级" aria-expanded="false" disabled></button>
   <button id="sound" aria-label="静音" aria-pressed="true" title="静音" disabled></button>
   <button id="focusMode" data-icon="expand" aria-label="专注模式" aria-pressed="false" title="进入专注模式 · 隐藏面板，按 Esc 退出" disabled></button>
 </header>
@@ -21,10 +22,22 @@
   <div id="stage">
    <canvas id="scene" aria-label="角色三维视图"></canvas>
    <canvas id="overlay"></canvas>
+   <div id="quickInput">
+    <div id="pressureRail" hidden>
+     <div class="bands" aria-hidden="true"></div>
+    </div>
+    <button id="pressureSwitch" aria-label="力度" aria-controls="pressureRail" aria-expanded="false">
+     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3.5 19a10 10 0 1 1 17 0M4 9l2 1M12 4v2m8 3-2 1"/>
+      <circle cx="12" cy="15" r="1.5"/><path d="M12 13.5V8.4"/>
+     </svg>
+    </button>
+    <button id="quickHands" aria-label="双手" aria-pressed="true"></button>
+   </div>
    <div id="caption"><b id="captionTitle">胸部特写</b><span id="lightTitle">柔光棚</span></div>
    <div class="view-options">
     <div id="clothes" class="seg" role="group" aria-label="衣物显示">
-     <button id="dressed" aria-pressed="false">穿衣</button><button id="bare" aria-pressed="true">仅身体</button>
+     <button id="dressed" data-icon="shirt" aria-label="穿衣" title="穿衣" aria-pressed="false"><span>穿衣</span></button><button id="bare" data-icon="body" aria-label="仅身体" title="仅身体" aria-pressed="true"><span>仅身体</span></button>
     </div>
 
    </div>
@@ -39,18 +52,31 @@
     <div id="heatHint" hidden>按住蓝色区域施力</div>
    </div>
    <div class="tools">
-    <button id="home" data-icon="home" title="上半身" aria-label="上半身"></button>
+    <button id="home" data-icon="upper" title="上半身" aria-label="上半身"></button>
     <button id="full" data-icon="full" title="全身 · 可触摸" aria-label="全身"></button>
     <button id="portrait" data-icon="portrait" title="表情特写" aria-label="表情特写"></button>
     <button id="focus" data-icon="focus" title="胸部特写" aria-label="胸部特写"></button>
-    <i></i>
-    <button id="track" data-icon="trace" title="显示四个关节与运动轨迹" aria-label="显示关节与轨迹" aria-pressed="false"></button>
-    <button id="wire" data-icon="mesh" title="显示当前网格线框" aria-label="显示线框" aria-pressed="false"></button>
-    <button id="heatmap" data-icon="heat" aria-label="网格位移热图" title="网格位移热图（H）· 蓝色为可受力区，按住查看位移" aria-pressed="false"></button>
+    <div id="inspectTools">
+     <i></i>
+     <button id="track" data-icon="trace" title="显示四个关节与运动轨迹" aria-label="显示关节与轨迹" aria-pressed="false"></button>
+     <button id="wire" data-icon="mesh" title="显示当前网格线框" aria-label="显示线框" aria-pressed="false"></button>
+     <button id="heatmap" data-icon="heat" aria-label="网格位移热图" title="网格位移热图（H）· 蓝色为可受力区，按住查看位移" aria-pressed="false"></button>
+    </div>
    </div>
    <div id="feedback" role="status" hidden></div>
    <div id="hints"><span data-icon="mouse"><em id="dragHint"></em></span><span>空白处右拖平移</span><span id="wheelHint">滚轮缩放 · 按住操作时调力度</span></div>
   </div>
+  <section id="quickControls" aria-label="快捷操作">
+   <div id="quickActions" role="group" aria-label="快捷动作">
+    <button data-quick="manual" data-icon="hand" aria-label="魔手"></button>
+    <button data-quick="jump" data-icon="jump" aria-label="轻跳"></button>
+    <button data-quick="both" data-icon="pair" aria-label="自揉"></button>
+    <button data-quick="lift" data-icon="lift" aria-label="上托"></button>
+    <button data-quick="gather" data-icon="gather" aria-label="聚拢"></button>
+    <button data-quick="palmRoll" data-icon="roll" aria-label="环揉"></button>
+    <button data-quick="all" data-icon="playlist" aria-label="连播"></button>
+   </div>
+  </section>
   <section id="dock">
    <div class="row modes">
     <span class="label">动作</span>
@@ -100,7 +126,7 @@
    </div>
   </section>
  </div>
- <aside>
+ <aside id="panels">
   <section id="parameters">
    <div class="row heading"><div class="seg" id="tabs"><button id="physicsTab" aria-pressed="true">物理</button><button id="shapeTab" aria-pressed="false">形态</button><button id="touchTab" aria-pressed="false">触感</button><button id="studioTab" aria-pressed="false">视听</button></div><button id="reset" data-icon="reset" title="恢复本页默认参数" aria-label="恢复默认"></button><button id="export" data-icon="save" title="导出参数 JSON" aria-label="导出参数"></button></div>
    <div id="physicsPane">

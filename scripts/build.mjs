@@ -16,10 +16,10 @@ const bundle = async (name, define = {}) => {
 
 // Build offline from the selected data only. Keep audio separate from
 // the editable expression, motion, timing and voice level information.
-const [character, skin, audio, manifest, template, style, mark, licenses] = await Promise.all([
+const [character, skin, audio, manifest, template, style, mobileStyle, mark, licenses] = await Promise.all([
   readFile('assets/character.zip'), readFile('assets/skin.png'),
   readFile('assets/voices.zip'), text('assets/reactions.json'),
-  text('src/app/index.html'), text('src/app/lab.css'),
+  text('src/app/index.html'), text('src/app/lab.css'), text('src/app/mobile.css'),
   text('src/app/logo.svg'), text('THIRD_PARTY.txt'),
 ])
 const voices = unzipSync(audio)
@@ -35,7 +35,7 @@ const [app, loader, css] = await Promise.all([
     LAB_REACTIONS: JSON.stringify(reactions),
   }),
   bundle('standalone.mjs'),
-  transform(style, { loader: 'css', minify: true, charset: 'utf8' }),
+  transform(style+'\n'+mobileStyle, { loader: 'css', minify: true, charset: 'utf8' }),
 ])
 
 // The bootstrap reads a little-endian byte count, UTF-8 code and the

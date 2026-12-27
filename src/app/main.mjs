@@ -7,9 +7,18 @@ import { createDriver } from '../interaction/interaction.mjs'
 import { createStudio } from './studio.mjs'
 import { createTouchPanel } from './touch.mjs'
 import { createScope, save } from './scope.mjs'
+import { createMobileControls } from './mobile.mjs'
 
 const $ = id => document.getElementById(id)
 const paths = {
+  hand:'M7 12V6a1.6 1.6 0 0 1 3.2 0v4-6a1.6 1.6 0 0 1 3.2 0v6-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-7 7c-3 0-5-1.3-7-4.5L3.3 12A1.7 1.7 0 0 1 6 10Z',
+  shirt:'M8 3a4 4 0 0 0 8 0l6 3-2 5-3-1v11H7V10l-3 1-2-5Z',
+  body:'M9 3c0 2-.6 2.8-3 3.5-2 .6-3 2-3 5M15 3c0 2 .6 2.8 3 3.5 2 .6 3 2 3 5M6 10c2 4 2 7 0 11h12c-2-4-2-7 0-11M12 17v.5',
+  jump:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0M4 4l5 5h6l5-5m-8 5v5m-8 0 4 4 4-4 4 4 4-4M8 22h8',
+  pair:'M15 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M7 21l1-2-1-5m10 7-1-2 1-5M8 10H6l-4 6 7 2 1-3-3-1m9-4h2l4 6-7 2-1-3 3-1',
+  lift:'M12 15V3M7 8l5-5 5 5M3 15q9 10 18 0',
+  gather:'M2 12h7m-4-4 4 4-4 4m17-4h-7m4-4-4 4 4 4',
+  roll:'M9 7a5.1 5.1 0 1 0 0 10c3-2 4-8 7-10a5.1 5.1 0 1 1 0 10c-3-2-4-8-7-10Z',
   prev:'M6 5v14M19 5 9 12 19 19Z', next:'M18 5v14M5 5 15 12 5 19Z',
   speaker:'M11 4 5 9H2v6h3l6 5zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14',
   mute:'M11 4 5 9H2v6h3l6 5zM16 9l6 6M16 15l6-6',
@@ -22,6 +31,7 @@ const paths = {
   sliders:'M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4v4h4V4zM15 10v4h4v-4zM6 16v4h4v-4z',
   pulse:'M2 12h5l3-9 4 18 3-9h5', save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
   home:'M3 11 12 3 21 11M5 10v10h5v-6h4v6h5V10',
+  upper:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 20v-1c0-3 4-5 9-5s9 2 9 5v1Z',
   full:'M12 2a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM4 7l8 2 8-2M12 9v5m-4 8 4-8 4 8',
   heat:'M12 3C8 3 3 6 3 12s3 9 9 9 9-5 9-9-5-9-9-9ZM12 7c-3 0-5 2-5 5s2 5 5 5 5-2 5-5-2-5-5-5ZM12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z',
   playlist:'M3 5h17M3 11h9M3 17h7M15 12v9l7-4.5Z',
@@ -67,7 +77,7 @@ async function start(bytes) {
   const scene = new THREE.Scene()
   model.setClothed(false)
   scene.add(model.root)
-  let studio
+  let studio, mobile, currentView='focus'
   const clip = new THREE.Plane(new THREE.Vector3(0,1,0),-1.035)
   renderer.clippingPlanes = [clip]
   const camera = new THREE.PerspectiveCamera(25,1,.025,12)
@@ -77,6 +87,8 @@ async function start(bytes) {
   orbit.minPolarAngle=1.05
   orbit.maxPolarAngle=2.05
   orbit.enablePan=true
+  orbit.touches.ONE=THREE.TOUCH.ROTATE
+  orbit.touches.TWO=THREE.TOUCH.DOLLY_PAN
   orbit.screenSpacePanning=true
   orbit.rotateSpeed=.7
   let dirty = true
@@ -84,13 +96,20 @@ async function start(bytes) {
   orbit.addEventListener('change',invalidate)
   $('axis').onchange=invalidate
   function size() {
-    const w = $('stage').clientWidth, h = $('stage').clientHeight
+    const w = $('scene').clientWidth, h = $('scene').clientHeight
+    if (!w || !h) return
     camera.aspect=w/h
+    // Keep the chosen framing in a narrow canvas without changing orbit distance.
+    const width={focus:.97,home:1,portrait:.84,full:.6}[currentView]
+    const scale=mobile?.compact ? Math.max(1,width/camera.aspect) : 1
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(25*Math.PI/360)*scale))
     camera.updateProjectionMatrix()
     renderer.setSize(w,h,false)
     invalidate()
   }
   function frame(view) {
+    currentView=view
+    size()
     const close = view==='focus'
     model.fullBody=view==='full'
     clip.constant=model.fullBody ? 1 : -(1.035+model.root.position.y)
@@ -111,8 +130,7 @@ async function start(bytes) {
     for (const el of document.querySelectorAll('.tools [data-view]')) el.setAttribute('aria-pressed',String(el.id===view))
     invalidate()
   }
-  size()
-  new ResizeObserver(size).observe($('stage'))
+  new ResizeObserver(size).observe($('scene'))
   // Resize the existing stage so the camera, tool and active clip survive.
   const focusMode=$('focusMode')
   const focusHint=focusMode.title
@@ -133,7 +151,7 @@ async function start(bytes) {
   frame('focus')
   const project = xyz => {
     const p = new THREE.Vector3().fromArray(xyz).project(camera)
-    return [(p.x+1)*$('stage').clientWidth/2,(1-p.y)*$('stage').clientHeight/2]
+    return [(p.x+1)*$('scene').clientWidth/2,(1-p.y)*$('scene').clientHeight/2]
   }
   const scope = createScope(project)
   const rig = assemblyRig(model.assembly)
@@ -149,6 +167,7 @@ async function start(bytes) {
   function play(on) {
     invalidate()
     playing = on
+    mobile?.sync()
     if (!on) { $('fps').textContent = '暂停'; studio.hush() }
     $('play').innerHTML = icon(on?'pause':'play')
     last = performance.now()
@@ -157,6 +176,8 @@ async function start(bytes) {
   const driver = createDriver({
     canvas:$('scene'), camera, orbit, model, physics, scene, invalidate, report, frame,
     resume() { if (!playing) play(true) },
+    playbackChanged() { mobile?.sync() },
+    pressureChanged() { mobile?.syncPressure() },
   })
   studio = createStudio({model,scene,renderer,camera,driver,icon,report,fill,invalidate,frame,resume:()=>play(true)})
   driver.bind()
@@ -196,12 +217,14 @@ async function start(bytes) {
 
   function reset(rewind = true, refit) {
     studio.resetMotion()
-    driver.clear()
+    // Changing the visible surface invalidates anchors, not the clip clock.
+    const keepSequence=!rewind && driver.running
+    driver.clear(keepSequence)
     physics.reset()
     motion.restore()
     rig.changed()
     if (refit) {
-      driver.unbind()
+      driver.unbind(keepSequence)
       motion.dispose()
       refit()
       studio.refresh()
@@ -216,12 +239,14 @@ async function start(bytes) {
     balance=0
     scope.clear()
     gates={}
+    if (keepSequence) driver.rebindSequence()
     tick(0)
   }
   function selectMode(next) {
     mode=next
     for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(b.dataset.mode===next))
     reset()
+    mobile?.sync()
   }
   for (const button of document.querySelectorAll('[data-mode]')) button.onclick=() => {
     selectMode(button.dataset.mode)
@@ -358,7 +383,9 @@ async function start(bytes) {
     amplitude:+$('amplitude').value, friction:+$('friction').value, frictionByTool:driver.frictionByTool, routine:$('routine').value,
   },null,2))
   fill($('amplitude'))
-  selectMode('idle')
+  mobile=createMobileControls({driver,selectMode,currentMode:()=>mode,play,isPlaying:()=>playing,invalidate,report,icon})
+  size()
+  selectMode(mobile.compact?'manual':'idle')
   play(true)
   function render(now) {
     if (!dirty && !playing) return
@@ -373,7 +400,7 @@ async function start(bytes) {
     if (!playing) driver.update(0,mode==='manual',actorProbes)
     dirty=false
     studio.render(wire)
-    if (!focused) {
+    if (!focused && mobile.showDetails) {
       touch.draw()
       scope.draw(time,points,track)
     }
@@ -401,6 +428,7 @@ async function start(bytes) {
   window.addEventListener('pagehide',e => {
     if (e.persisted) return
     renderer.setAnimationLoop(null)
+    mobile.dispose()
     studio.dispose()
     driver.dispose()
     physics.dispose()
