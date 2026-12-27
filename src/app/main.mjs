@@ -8,9 +8,11 @@ import { createStudio } from './studio.mjs'
 import { createTouchPanel } from './touch.mjs'
 import { createScope, save } from './scope.mjs'
 import { createMobileControls } from './mobile.mjs'
+import { fieldOfView, torsoFrame, waistCut } from './framing.mjs'
 
 const $ = id => document.getElementById(id)
 const paths = {
+  offset:'M4 11V4h7M4 4l8 8m9 5a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   hand:'M7 12V6a1.6 1.6 0 0 1 3.2 0v4-6a1.6 1.6 0 0 1 3.2 0v6-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-7 7c-3 0-5-1.3-7-4.5L3.3 12A1.7 1.7 0 0 1 6 10Z',
   shirt:'M8 3a4 4 0 0 0 8 0l6 3-2 5-3-1v11H7V10l-3 1-2-5Z',
   body:'M9 3c0 2-.6 2.8-3 3.5-2 .6-3 2-3 5M15 3c0 2 .6 2.8 3 3.5 2 .6 3 2 3 5M6 10c2 4 2 7 0 11h12c-2-4-2-7 0-11M12 17v.5',
@@ -77,9 +79,13 @@ async function start(bytes) {
   const scene = new THREE.Scene()
   model.setClothed(false)
   scene.add(model.root)
-  let studio, mobile, currentView='focus'
+  let studio, mobile, currentView='focus', torso=null
   const clip = new THREE.Plane(new THREE.Vector3(0,1,0),-1.035)
   renderer.clippingPlanes = [clip]
+  function updateCut() {
+    model.cutY=waistCut(currentView,mobile?.compact,model.root.position.y)
+    clip.constant=-model.cutY
+  }
   const camera = new THREE.PerspectiveCamera(25,1,.025,12)
   const orbit = new OrbitControls(camera,$('scene'))
   orbit.minDistance=.30
@@ -95,27 +101,40 @@ async function start(bytes) {
   function invalidate() { dirty = true }
   orbit.addEventListener('change',invalidate)
   $('axis').onchange=invalidate
+  function fitTorso() {
+    const next=mobile?.compact ? torsoFrame(currentView,camera.aspect,model.shape.body3) : null
+    orbit.maxDistance=model.fullBody ? 5.2 : next ? Math.max(4,next.distance*1.25) : 2.2
+    if (next && torso && next.distance!==torso.distance) {
+      // Preserve manual orbit and zoom relative to the fitted view on rotation.
+      camera.position.sub(orbit.target).multiplyScalar(next.distance/torso.distance)
+      orbit.target.y+=next.center-torso.center
+      camera.position.add(orbit.target)
+      orbit.update()
+    }
+    torso=next
+  }
   function size() {
     const w = $('scene').clientWidth, h = $('scene').clientHeight
     if (!w || !h) return
     camera.aspect=w/h
-    // Keep the chosen framing in a narrow canvas without changing orbit distance.
-    const width={focus:.97,home:1,portrait:.84,full:.6}[currentView]
-    const scale=mobile?.compact ? Math.max(1,width/camera.aspect) : 1
-    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(25*Math.PI/360)*scale))
+    camera.fov=fieldOfView(currentView,camera.aspect,mobile?.compact)
     camera.updateProjectionMatrix()
+    fitTorso()
     renderer.setSize(w,h,false)
     invalidate()
   }
   function frame(view) {
     currentView=view
+    torso=null
+    model.fullBody=view==='full'
     size()
     const close = view==='focus'
-    model.fullBody=view==='full'
-    clip.constant=model.fullBody ? 1 : -(1.035+model.root.position.y)
-    orbit.maxDistance=model.fullBody?5.2:2.2
+    updateCut()
     orbit.target.set(0,close ? 1.26 : 1.375,close ? .06 : 0)
-    if (view==='portrait') {
+    if (torso) {
+      orbit.target.set(0,torso.center,0)
+      camera.position.set(0,torso.center,torso.distance)
+    } else if (view==='portrait') {
       orbit.target.set(0,1.522,.02)
       camera.position.set(.065,1.532,.765)
     } else if (model.fullBody) {
@@ -148,7 +167,6 @@ async function start(bytes) {
     $(view).dataset.view=view
     $(view).onclick = () => frame(view)
   }
-  frame('focus')
   const project = xyz => {
     const p = new THREE.Vector3().fromArray(xyz).project(camera)
     return [(p.x+1)*$('scene').clientWidth/2,(1-p.y)*$('scene').clientHeight/2]
@@ -212,7 +230,7 @@ async function start(bytes) {
     driver.update(dt,mode==='manual',actorProbes,displayDt)
     studio.update(dt,time,playing)
     if (dt) scope.record(time,points)
-    clip.constant = model.fullBody ? 1 : -(1.035+model.root.position.y)
+    updateCut()
   }
 
   function reset(rewind = true, refit) {
@@ -230,6 +248,7 @@ async function start(bytes) {
       studio.refresh()
       motion=makeMotion()
       settings.size=model.shape.body3
+      fitTorso()
       write('size')
       writeShape()
       applyWire()
@@ -383,8 +402,9 @@ async function start(bytes) {
     amplitude:+$('amplitude').value, friction:+$('friction').value, frictionByTool:driver.frictionByTool, routine:$('routine').value,
   },null,2))
   fill($('amplitude'))
-  mobile=createMobileControls({driver,selectMode,currentMode:()=>mode,play,isPlaying:()=>playing,invalidate,report,icon})
-  size()
+  mobile=createMobileControls({driver,selectMode,currentMode:()=>mode,play,isPlaying:()=>playing,invalidate,report,icon,
+    reframe:()=>frame(currentView)})
+  frame('focus')
   selectMode(mobile.compact?'manual':'idle')
   play(true)
   function render(now) {

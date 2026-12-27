@@ -22,18 +22,6 @@
   <div id="stage">
    <canvas id="scene" aria-label="角色三维视图"></canvas>
    <canvas id="overlay"></canvas>
-   <div id="quickInput">
-    <div id="pressureRail" hidden>
-     <div class="bands" aria-hidden="true"></div>
-    </div>
-    <button id="pressureSwitch" aria-label="力度" aria-controls="pressureRail" aria-expanded="false">
-     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3.5 19a10 10 0 1 1 17 0M4 9l2 1M12 4v2m8 3-2 1"/>
-      <circle cx="12" cy="15" r="1.5"/><path d="M12 13.5V8.4"/>
-     </svg>
-    </button>
-    <button id="quickHands" aria-label="双手" aria-pressed="true"></button>
-   </div>
    <div id="caption"><b id="captionTitle">胸部特写</b><span id="lightTitle">柔光棚</span></div>
    <div class="view-options">
     <div id="clothes" class="seg" role="group" aria-label="衣物显示">
@@ -58,6 +46,7 @@
     <button id="focus" data-icon="focus" title="胸部特写" aria-label="胸部特写"></button>
     <div id="inspectTools">
      <i></i>
+     <button id="offsetSwitch" data-icon="offset" aria-label="触点向左上偏移" aria-pressed="true"></button>
      <button id="track" data-icon="trace" title="显示四个关节与运动轨迹" aria-label="显示关节与轨迹" aria-pressed="false"></button>
      <button id="wire" data-icon="mesh" title="显示当前网格线框" aria-label="显示线框" aria-pressed="false"></button>
      <button id="heatmap" data-icon="heat" aria-label="网格位移热图" title="网格位移热图（H）· 蓝色为可受力区，按住查看位移" aria-pressed="false"></button>
@@ -68,7 +57,16 @@
   </div>
   <section id="quickControls" aria-label="快捷操作">
    <div id="quickActions" role="group" aria-label="快捷动作">
-    <button data-quick="manual" data-icon="hand" aria-label="魔手"></button>
+    <button id="quickHands" aria-label="双手" aria-pressed="true"></button>
+    <button id="pressureSwitch" aria-label="力度" aria-controls="pressureRail" aria-expanded="false">
+     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3.5 19a10 10 0 1 1 17 0M4 9l2 1M12 4v2m8 3-2 1"/>
+      <circle cx="12" cy="15" r="1.5"/><path d="M12 13.5V8.4"/>
+     </svg>
+    </button>
+    <div id="pressureRail" hidden>
+     <div class="bands" aria-hidden="true"></div>
+    </div>
     <button data-quick="jump" data-icon="jump" aria-label="轻跳"></button>
     <button data-quick="both" data-icon="pair" aria-label="自揉"></button>
     <button data-quick="lift" data-icon="lift" aria-label="上托"></button>

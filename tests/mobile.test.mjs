@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { fieldOfView, torsoFrame, waistCut } from '../src/app/framing.mjs'
+import { wristOffset } from '../src/interaction/touch-offset.mjs'
+
+const screens=[[308,444],[374,708],[836,286],[744,900]]
+
+test('the mobile presets keep the navel in frame and the cut below the screen',()=>{
+  for (const [width,height] of screens) for (const view of ['home','focus']) {
+    const aspect=width/height
+    const pose=torsoFrame(view,aspect)
+    const camera=new PerspectiveCamera(fieldOfView(view,aspect,true),aspect,.025,12)
+    camera.position.set(0,pose.center,pose.distance)
+    camera.updateMatrixWorld()
+    const y=(height,z)=>new Vector3(0,height,z).project(camera).y
+    for (const rise of [-.035,0,.05,.1]) {
+      const cut=waistCut(view,true,rise)
+      for (const depth of [-.105,.065]) assert.ok(y(cut,depth)<-1)
+    }
+    for (const height of [1.071,1.081,1.091]) assert.ok(Math.abs(y(height,.064))<1)
+    const lowerEdge=pose.center-(pose.distance-.06)*Math.tan(camera.fov*Math.PI/360)
+    assert.ok(lowerEdge>1.018 && lowerEdge<1.033)
+    assert.ok(Math.abs(y(1.37,0))<1)
+    if (view==='focus' && aspect>.75) assert.ok(y(1.404,.04)>1)
+    if (view==='home') assert.ok(Math.abs(y(1.664,0))<1)
+  }
+  assert.equal(waistCut('full',true,.05),-1)
+  assert.equal(waistCut('home',false,.05),1.035+.05)
+  assert.equal(fieldOfView('focus',.5,false),25)
+})
+
+test('focus fits both sides on tall screens even at maximum size',()=>{
+  for (const aspect of [.37,.46,.53,.7,1,2.8]) {
+    for (const [size,halfWidth] of [[.6,.1158],[.8,.1387],[1,.1633]]) {
+      const pose=torsoFrame('focus',aspect,size)
+      const slope=Math.tan(fieldOfView('focus',aspect,true)*Math.PI/360)
+      assert.ok(pose.distance*aspect*slope>=halfWidth+.009)
+      assert.ok(pose.center-(pose.distance+.105)*slope>waistCut('focus',true,0))
+    }
+  }
+})
+
+test('the wrist mapping offsets towards the upper left and follows zoom',()=>{
+  const rect={left:8,top:62,width:374,height:708}
+  const point={clientX:244,clientY:431}
+  const near=wristOffset(rect,1.52,12.65)(point)
+  const far=wristOffset(rect,2.15,16.28)(point)
+  assert.ok(near.clientX<far.clientX && far.clientX<point.clientX)
+  assert.ok(near.clientY<far.clientY && far.clientY<point.clientY)
+  assert.ok(point.clientX-near.clientX>60 && point.clientY-near.clientY>80)
+})
+
+test('offset strokes can still reach every screen edge without jumps or reversed movement',()=>{
+  for (const [width,height] of screens) {
+    const rect={left:10,top:51,width,height}
+    const map=wristOffset(rect,.30,12.65)
+    const edge={clientX:rect.left,clientY:rect.top}
+    let previous=map(edge)
+    assert.deepEqual(previous,edge)
+    for (let i=1;i<=100;i++) {
+      const p=map({clientX:rect.left+width*i/100,clientY:rect.top+height*i/100})
+      assert.ok(p.clientX>previous.clientX && p.clientX-previous.clientX<width*.026)
+      assert.ok(p.clientY>previous.clientY && p.clientY-previous.clientY<height*.026)
+      previous=p
+    }
+    assert.deepEqual(previous,{clientX:rect.left+width,clientY:rect.top+height})
+  }
+})

@@ -1,8 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Bone } from 'three'
-import { makePlaylist } from '../src/reactions/voice-library.mjs'
+import { readFile } from 'node:fs/promises'
+import { unzipSync } from 'three/addons/libs/fflate.module.js'
+import { makePlaylist, reviewVoices, voiceSurvey } from '../src/reactions/voice-library.mjs'
 import { createReactions } from '../src/reactions/reactions.mjs'
+
+test('retired take 076 is absent from the archive and cannot return through a saved review', async () => {
+  const {sounds}=JSON.parse(await readFile(new URL('../assets/reactions.json',import.meta.url),'utf8'))
+  const files=unzipSync(await readFile(new URL('../assets/voices.zip',import.meta.url)))
+  assert.deepEqual(Object.keys(files).sort(),sounds.map(s=>s.name+'.mp3').sort())
+  assert.ok(!sounds.some(s=>s.name.endsWith('_076')))
+  const saved=voiceSurvey(sounds)
+  const first=saved.items.find(row=>row.decision==='keep')
+  first.tier=2
+  Object.assign(saved.items[76],{decision:'keep',tier:0})
+  const updated=reviewVoices(sounds,saved)
+  assert.deepEqual(updated.unavailable,[])
+  assert.equal(updated.sounds.find(s=>s.name===first.name).tier,2)
+  assert.equal(voiceSurvey(sounds,saved).items[76].decision,'exclude')
+})
 
 test('voice levels switch at 40%, 78% and full pressure', () => {
   const sounds = [0, 1, 2, 3].map(tier => ({ tier }))

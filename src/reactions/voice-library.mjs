@@ -16,7 +16,7 @@ export function voiceSurvey(embedded,review) {
   const items=Array.from({length:204},(_,i)=>{
     const id=i===203?'999':String(i).padStart(3,'0')
     const row=marks.get(id)
-    const decision=row?.decision??(tiers.has(id)?'keep':'exclude')
+    const decision=id==='076' ? 'exclude' : row?.decision??(tiers.has(id)?'keep':'exclude')
     const tier=decision==='keep'?(row?.tier??tiers.get(id)):null
     return {id,name:'sv_000_hv_000_'+id,decision,tier}
   })
@@ -38,7 +38,7 @@ export function reviewVoices(available, review) {
     if (row.decision==='keep' && (id==='999' || ![0,1,2,3].includes(row.tier))) {
       throw Error('无法使用近静音或未分档的语音 #'+id)
     }
-    marks.set(id,row)
+    marks.set(id,id==='076' ? {...row,decision:'exclude',tier:null} : row)
   }
   const sounds=[]
   for (const sample of available) {
@@ -62,7 +62,11 @@ export function createVoiceEditor(embedded,{$,report,apply,preview}) {
   const list=$('voiceList'), filter=$('voiceFilter'), last=$('lastVoice')
   const rows=new Map(), ordered=[...embedded].sort((a,b)=>a.name.localeCompare(b.name))
   const choices=[...voiceTiers,'不使用']
-  const key='chest-lab.voices.v1.'+ordered.map(s=>s.name.slice(-3)+s.tier).join('-')
+  const prefix='chest-lab.voices.v1.'
+  const ids=ordered.map(s=>s.name.slice(-3)+s.tier)
+  const key=prefix+ids.join('-')
+  // Preserve reviews of all remaining takes when opening an older installation.
+  const previousKey=prefix+[...ids,'0760'].sort().join('-')
   let survey,request=0,recent
   const addChoices=select=>choices.forEach((text,i)=>select.add(new Option(text,i===4?'off':String(i))))
   addChoices(filter)
@@ -99,8 +103,7 @@ export function createVoiceEditor(embedded,{$,report,apply,preview}) {
     apply(result,!!review)
     if (persist) {
       try {
-        if (review) localStorage.setItem(key,JSON.stringify(survey))
-        else localStorage.removeItem(key)
+        localStorage.setItem(key,review ? JSON.stringify(survey) : '')
       } catch {
         $('voiceSaveHint').textContent='当前浏览器无法保存。改动仅在本页生效，请导出分档留存。'
       }
@@ -166,7 +169,7 @@ export function createVoiceEditor(embedded,{$,report,apply,preview}) {
   }
   function load() {
     let stored
-    try {stored=localStorage.getItem(key)}
+    try {stored=localStorage.getItem(key) ?? localStorage.getItem(previousKey)}
     catch {$('voiceSaveHint').textContent='当前浏览器无法保存。改动仅在本页生效，请导出分档留存。'}
     if (stored) {
       try {return update(JSON.parse(stored),false)}

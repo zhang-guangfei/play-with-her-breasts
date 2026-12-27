@@ -1,27 +1,54 @@
-/* Phone layout, including short landscape screens. Compact and desktop use
-   the same stage, camera buttons, pressure input and advanced controls. */
+/* Narrow screens share the actual controls, camera and scene with desktop. */
 #inspectTools {display:contents}
-#advanced,#quickControls,#quickInput,#clothes svg {display:none}
+#advanced,#quickControls,#offsetSwitch,#clothes svg {display:none}
 .compact:not(.focus-mode) {
-  --edge:clamp(6px,2vw,12px); --bar:54px; --accent:#713fbe;
-  --panel:#ffffffdb; --violet:linear-gradient(145deg,#995fe6,#6534bc);
+  --edge:clamp(6px,2vw,12px);--accent:#713fbe;--violet:linear-gradient(145deg,#995fe6,#6534bc);
   --side-left:max(var(--edge),env(safe-area-inset-left));
   --side-right:max(var(--edge),env(safe-area-inset-right));
   display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;
   height:100dvh;overflow:hidden;background:#f3f3f8;
 }
+
+/* Two clothing choices, four views and three utilities always share one row. */
 .compact:not(.focus-mode) header {
-  height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
-  padding-inline:calc(var(--side-left) + 3px) calc(var(--side-right) + 3px);
-  gap:8px;
+  display:grid;grid-template-columns:repeat(9,minmax(0,48px));
+  justify-content:center;align-items:center;gap:clamp(2px,.65vw,6px);
+  height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
+  padding-inline:var(--side-left) var(--side-right);
 }
-.compact #fps,.compact #caption,.compact #hints,.compact #inspectTools i {display:none}
-.compact:not(.focus-mode) #advanced {
-  display:flex;padding:0;width:38px;height:38px;border-radius:50%;
-  border:0;background:#eee9f8;color:#6234a3;
+.compact header :is(#fps,.grow),.compact #caption,.compact #hints,.compact #inspectTools i {display:none}
+@media (max-width:619px) {
+  .compact header :is(#logo,h1) {display:none}
 }
+@media (min-width:620px) {
+  .compact:not(.focus-mode) header {grid-template-columns:auto minmax(0,1fr) repeat(9,minmax(0,48px))}
+  .compact header #logo {width:28px;margin:0 4px}
+  .compact header h1 {white-space:nowrap;font-size:15px}
+}
+.compact header .view-options,.compact header .tools {
+  position:static;flex-direction:row;width:100%;max-height:none;min-width:0;
+}
+.compact header .view-options {grid-column:span 2}
+.compact header .tools {grid-column:span 4}
+.compact header #clothes,.compact header .tools {
+  background:#eeeff5;border:0;border-radius:14px;width:100%;padding:2px;gap:0;
+  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;
+}
+.compact header #clothes span {display:none}
+.compact header #clothes svg,.compact header .tools svg {display:block;margin:0;width:20px;height:20px}
+.compact header #clothes button,.compact header .tools button {
+  flex:1 1 0;min-width:0;width:auto;height:40px;padding:0;border-radius:12px;
+}
+.compact header #clothes button[aria-pressed=true],.compact header .tools button[aria-pressed=true] {
+  background:white;color:#6934af;box-shadow:0 1px 3px #2a164321,0 0 0 .5px #1329530d;
+}
+.compact:not(.focus-mode) :is(#advanced,#sound,#focusMode) {
+  justify-self:center;display:flex;padding:0;width:100%;max-width:40px;min-width:0;height:40px;border-radius:16px;
+}
+.compact:not(.focus-mode) #advanced {border:0;background:#eee9f8;color:#6234a3}
 .compact:not(.focus-mode) #advanced[aria-expanded=true] {background:var(--accent);color:white}
-.compact:not(.focus-mode) :is(#sound,#focusMode) {width:38px;height:38px}
+
+/* Reserve no space for controls inside the scene. */
 .compact:not(.focus-mode) main {
   display:block;min-height:0;overflow:auto;overscroll-behavior:contain;
   padding:var(--edge) var(--side-right) max(var(--edge),env(safe-area-inset-bottom)) var(--side-left);
@@ -29,77 +56,54 @@
 .compact:not(.focus-mode) #workspace {
   height:100%;grid-template-rows:minmax(0,1fr) auto;border-radius:19px;
 }
-.compact:not(.focus-mode) #stage {
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:var(--bar) minmax(0,1fr);
-  align-items:center;column-gap:var(--edge);padding-inline:var(--edge);
-  height:auto;min-height:0;max-height:none;container-type:size;
-}
-.compact:not(.focus-mode) :is(#scene,#overlay) {top:var(--bar);height:calc(100% - var(--bar))}
-.compact:not(.advanced) :is(#dock,#panels,#overlay,#contacts,#routineNow,#inspectTools) {display:none}
-.compact:not(.focus-mode) .view-options,.compact:not(.focus-mode) .tools {
-  position:static;grid-row:1;flex-direction:row;max-height:none;
-}
-.compact .view-options {grid-column:1}
-.compact .tools {
-  grid-column:2;justify-self:end;width:100%;max-width:228px;gap:1px;
-  padding:3px;border:0;border-radius:14px;background:var(--panel);
-  backdrop-filter:none;-webkit-backdrop-filter:none;
-}
-.compact #clothes {gap:1px;border:0;padding:3px;border-radius:14px;background:#dce0ecda}
-.compact #clothes span {display:none}
-.compact #clothes svg,.compact .tools [data-view] svg {display:block;margin:0;width:20px;height:20px}
-.compact #clothes button,.compact .tools button[data-view] {
-  flex:1 1 auto;width:46px;height:40px;padding:0;border-radius:11px;
-}
-.compact #clothes button[aria-pressed=true] {color:#6234a3}
-.compact .tools [data-view][aria-pressed=true] {background:#eee6fc;color:#6234a3}
+.compact:not(.focus-mode) #stage {height:auto;min-height:0;max-height:none}
+.compact :is(#scene,#overlay) {inset:0}
+.compact:not(.advanced) :is(#dock,#panels,#overlay,#contacts,#routineNow) {display:none}
 .compact #feedback {top:auto;bottom:10px;max-width:76%;white-space:normal;text-align:center;color:#6338a5;z-index:2}
 
-/* Keep the hand switch and the slider within reach of the same thumb. */
-.compact:not(.focus-mode) #quickInput {
-  --low:#139776;--mid:#2979dc;--high:#d97913;--max:#dc385f;
-  --thumb:24px;--travel:clamp(62px,min(30dvh,100cqh - var(--bar) - 154px),270px);
-  display:flex;position:absolute;left:var(--edge);
-  bottom:clamp(6px,calc((100cqh - var(--bar) - var(--travel) - 144px)*.36),14cqh);
-  z-index:1;flex-direction:column;align-items:center;gap:5px;
-  border:1px solid #ffffffcb;border-radius:21px;background:var(--panel);padding:4px;
-  box-shadow:0 3px 18px #28214414,0 1px 3px #2821440b;
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);user-select:none;
+/* Keep both switches fixed while the range replaces the six action cells. */
+.compact:not(.focus-mode) #quickControls {display:block;padding:8px;background:#fff}
+#quickActions {
+  --low:#139776;--mid:#2979dc;--high:#d97913;--max:#dc385f;--tone:var(--low);--thumb:24px;
+  display:grid;position:relative;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;
+  grid-template-rows:clamp(44px,5.9dvh,54px);max-width:590px;margin:auto;
 }
-.compact :is(#quickHands,#pressureSwitch) {
-  height:44px;width:44px;border-radius:16px;gap:0;border:0;
-  background:#eee6fc;color:#6133a2;padding:0;
+#quickActions button,.compact #inspectTools button {
+  height:100%;border:0;border-radius:14px;min-width:0;padding:0;color:#594e6e;background:#f4f3f8;
 }
-#quickHands .icon {width:23px;height:23px}
-#quickHands[aria-pressed=true] .icon {width:19px;height:19px;margin:-1px}
+#quickActions .icon {margin:0;width:22px;height:22px}
+#quickActions [data-quick=all],#quickActions #quickHands {background:#f0eafa;color:#6338a5}
+#quickActions #quickHands {gap:0}
+#quickHands[aria-pressed=true] .icon {width:18px;height:18px;margin:-1px}
 #quickHands[aria-pressed=true] .icon:first-child {transform:scaleX(-1)}
-.compact #quickHands[aria-pressed=true],#quickActions button[aria-pressed=true] {
+#quickActions #quickHands.active,#quickActions [data-quick][aria-pressed=true],.compact #inspectTools button[aria-pressed=true] {
   color:#fff;background:var(--violet);box-shadow:0 3px 8px #6430ab29;
 }
-#quickInput {--tone:var(--low)}
-#quickInput[data-tier="1"] {--tone:var(--mid)}
-#quickInput[data-tier="2"] {--tone:var(--high)}
-#quickInput[data-tier="3"] {--tone:var(--max)}
-#quickInput #pressureSwitch {color:var(--tone);background:transparent}
-#pressureSwitch .icon {width:24px;height:24px}
+#quickActions[data-tier="1"] {--tone:var(--mid)}
+#quickActions[data-tier="2"] {--tone:var(--high)}
+#quickActions[data-tier="3"] {--tone:var(--max)}
+#quickActions #pressureSwitch {color:var(--tone)}
 #pressureSwitch path:last-child {transform-origin:12px 15px;transform:rotate(var(--needle))}
-#quickInput #pressureSwitch[aria-expanded=true] {color:#fff;background:var(--tone)}
-#pressureRail {position:relative;height:calc(var(--travel) + var(--thumb));width:44px;margin-top:5px;touch-action:none}
+#quickActions #pressureSwitch[aria-expanded=true] {color:#fff;background:var(--tone)}
+#quickActions.adjusting [data-quick] {visibility:hidden;pointer-events:none}
+#pressureRail {
+  position:absolute;grid-column:3/-1;grid-row:1;inset:0;
+  border-radius:14px;background:#f4f3f8;touch-action:none;user-select:none;
+}
 .bands {
-  position:absolute;inset:calc(var(--thumb)/2) 18px;
-  border-radius:8px;
-  background:linear-gradient(to top,var(--low) calc(var(--medium) - 1px),#fff calc(var(--medium) - 1px) calc(var(--medium) + 1px),
+  position:absolute;inset:50% calc(var(--thumb)/2 + 6px) auto;height:8px;
+  transform:translateY(-50%);border-radius:8px;
+  background:linear-gradient(to right,var(--low) calc(var(--medium) - 1px),#fff calc(var(--medium) - 1px) calc(var(--medium) + 1px),
     var(--mid) calc(var(--medium) + 1px) calc(var(--heavy) - 1px),#fff calc(var(--heavy) - 1px) calc(var(--heavy) + 1px),
     var(--high) calc(var(--heavy) + 1px));
 }
 .bands::before {
-  content:"";position:absolute;top:-7px;left:-3px;width:10px;height:10px;
+  content:"";position:absolute;top:-3px;right:-7px;width:10px;height:10px;
   border:2px solid white;border-radius:50%;background:var(--max);
 }
 #pressureRail #strength {
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);
-  width:calc(var(--travel) + var(--thumb));height:44px;background:transparent;
-  touch-action:none;cursor:ns-resize;border:0;padding:0;
+  position:absolute;inset:0 6px;height:100%;width:calc(100% - 12px);
+  background:transparent;touch-action:none;cursor:ew-resize;border:0;padding:0;
 }
 #pressureRail #strength::-webkit-slider-thumb {
   width:var(--thumb);height:var(--thumb);background:var(--tone);border:4px solid #fff;
@@ -111,26 +115,14 @@
 }
 #pressureRail #strength::-moz-range-track {background:transparent}
 
-.compact:not(.focus-mode) #quickControls {display:block;padding:9px;background:#fff}
-#quickActions {
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:570px;margin:auto;
-  grid-auto-rows:clamp(44px,5.9dvh,54px);
-}
-#quickActions button {
-  height:100%;border:0;border-radius:14px;min-width:0;padding:0;color:#594e6e;background:#f4f3f8;
-}
-#quickActions .icon {margin:0;width:22px;height:22px}
-#quickActions [data-quick=all] {background:#f0eafa;color:#6338a5}
-
-/* Advanced expands below the same live surface, leaving the header in place. */
-.compact.advanced:not(.focus-mode) #workspace {height:auto;grid-template-rows:clamp(306px,45dvh,510px) auto auto}
-.compact.advanced:not(.focus-mode) #inspectTools {
-  display:flex;position:absolute;bottom:6px;right:var(--edge);background:var(--panel);border-radius:14px;padding:3px;
-}
-.compact #inspectTools button {width:36px;height:36px}
+/* Advanced panels expand below the live surface, leaving the top bar fixed. */
+.compact.advanced:not(.focus-mode) #workspace {height:auto;grid-template-rows:clamp(270px,45dvh,510px) auto auto}
+.compact #inspectTools {display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:40px;gap:6px}
+.compact #inspectTools #offsetSwitch {display:flex}
+.compact #inspectTools .icon {width:20px;height:20px;margin:0}
 .compact.advanced #contacts {position:static;width:100%;margin-top:10px;box-shadow:none;background:#f6f8fc}
-.compact.advanced #routineNow {top:auto;bottom:6px;left:calc(var(--edge) + 60px);transform:none}
-.compact.advanced #feedback {top:var(--bar);bottom:auto}
+.compact.advanced #routineNow {top:auto;bottom:6px;left:var(--edge);transform:none}
+.compact.advanced #feedback {top:8px;bottom:auto}
 .compact #routineNow span {display:none}
 .compact #dock {border-top:1px solid var(--line)}
 .compact #handTools {grid-template-columns:auto minmax(0,1fr);row-gap:6px}
@@ -151,22 +143,16 @@
   .compact .param {min-height:38px}
 }
 @media (max-width:380px) {
-  .compact:not(.focus-mode) header {gap:6px}
-  .compact:not(.focus-mode) #quickControls {padding:7px 5px}
-  #quickActions {gap:3px}
+  .compact:not(.focus-mode) #quickControls {padding:7px 4px}
+  #quickActions {gap:2px}
   #quickActions .icon {width:20px;height:20px}
+  #quickHands[aria-pressed=true] .icon {width:16px}
   .compact.advanced #routineNow {font-size:11px;padding-inline:6px}
 }
 @media (max-height:540px) and (orientation:landscape) {
-  .compact:not(.focus-mode) {--edge:5px;--bar:46px}
+  .compact:not(.focus-mode) {--edge:4px}
   .compact:not(.focus-mode) header {height:calc(44px + env(safe-area-inset-top))}
-  .compact:not(.focus-mode) #workspace {
-    grid-template-columns:minmax(0,1fr) clamp(118px,17vw,160px);grid-template-rows:minmax(0,1fr);
-  }
-  .compact.advanced:not(.focus-mode) #workspace {grid-template-rows:max(280px,72dvh) auto}
-  .compact #dock {grid-column:1/-1}
-  .compact #clothes button,.compact .tools button[data-view] {height:36px}
-  .compact:not(.focus-mode) #quickControls {padding:8px}
-  #quickActions {height:100%;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr)}
-  #quickActions [data-quick=all] {grid-area:4/1/5/3}
+  .compact:not(.focus-mode) #quickControls {padding:4px 8px}
+  .compact.advanced:not(.focus-mode) #workspace {grid-template-rows:max(185px,58dvh) auto auto}
+  .compact header #clothes button,.compact header .tools button {height:36px}
 }

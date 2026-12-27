@@ -1,6 +1,6 @@
 // Procedural contact sounds and optional embedded short voice takes.
 // The loop models friction, with short filtered noise bursts for impacts.
-export const audioDefaults=Object.freeze({audioOn:true,voiceOn:true,ambientVolume:.20,voiceVolume:.50})
+export const audioDefaults=Object.freeze({audioOn:true,voiceOn:true,ambientVolume:.10,voiceVolume:.50})
 export function createFoley(onVoice) {
   let ctx, master, ambientBus, voiceBus, rustle, fabric, pan, filter, noise
   let ambient=audioDefaults.ambientVolume, speech=audioDefaults.voiceVolume

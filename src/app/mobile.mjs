@@ -4,18 +4,21 @@ const $ = id => document.getElementById(id)
 const media = '(max-width:830px), (max-width:1100px) and (pointer:coarse), (max-width:1020px) and (max-height:540px)'
 const clips = new Set(['lift','gather','palmRoll'])
 
-export function createMobileControls({driver, selectMode, currentMode, play, isPlaying, invalidate, report, icon}) {
+export function createMobileControls({driver, selectMode, currentMode, play, isPlaying, invalidate, report, icon, reframe}) {
   const phone=matchMedia(media)
   const advanced=$('advanced')
   const main=document.querySelector('main')
   const actions=document.querySelectorAll('[data-quick]')
   const hands=$('quickHands')
+  const offset=$('offsetSwitch')
+  const clothing=document.querySelector('.view-options')
+  const views=document.querySelector('.tools')
   const pressure=$('strength')
   const toggle=$('pressureSwitch')
   const rail=$('pressureRail')
   const viewTitles=new Map([...document.querySelectorAll('#clothes button,.tools [data-view]')].map(b=>[b,b.title]))
   let handMode='two'
-  const gauge=$('quickInput')
+  const gauge=$('quickActions')
   const [medium,heavy]=pressureThresholds
   gauge.style.setProperty('--medium',medium*100+'%')
   gauge.style.setProperty('--heavy',heavy*100+'%')
@@ -28,6 +31,12 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
   toggle.onclick=()=>{
     rail.hidden=!rail.hidden
     toggle.setAttribute('aria-expanded',String(!rail.hidden))
+    gauge.classList.toggle('adjusting',!rail.hidden)
+  }
+  offset.onclick=()=>{
+    const on=offset.getAttribute('aria-pressed')!=='true'
+    offset.setAttribute('aria-pressed',String(on))
+    driver.setTouchOffset(on)
   }
   function expand(open) {
     document.body.classList.toggle('advanced',open)
@@ -46,24 +55,32 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
       if (phone.matches) b.removeAttribute('title')
       else b.title=title
     }
-    // Reuse the actual control, including its existing input and wheel handlers.
+    // Move live controls instead of duplicating their state and handlers.
     if (phone.matches) {
+      $('dock').prepend($('inspectTools'))
+      advanced.before(clothing,views)
       rail.append(pressure)
-      pressure.setAttribute('aria-orientation','vertical')
       pressure.setAttribute('aria-label','力度')
       $('monitor').append($('contacts'))
     } else {
+      $('caption').after(clothing)
+      views.append($('inspectTools'))
+      $('feedback').before(views)
       $('strengthVal').before(pressure)
-      pressure.removeAttribute('aria-orientation')
       pressure.removeAttribute('aria-label')
       $('routineNow').after($('contacts'))
     }
     syncPressure()
     driver.setHandMode(phone.matches ? handMode : null)
+    driver.setTouchOffset(phone.matches && offset.getAttribute('aria-pressed')==='true')
     expand(false)
   }
   layout()
-  phone.addEventListener('change',layout)
+  function changeLayout() {
+    layout()
+    reframe()
+  }
+  phone.addEventListener('change',changeLayout)
   function showHands() {
     const both=handMode==='two'
     hands.setAttribute('aria-pressed',String(both))
@@ -75,6 +92,8 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
     handMode=handMode==='one'?'two':'one'
     showHands()
     driver.setHandMode(handMode)
+    if (active()!=='manual') selectMode('manual')
+    if (!isPlaying()) play(true)
   }
   function active() {
     if (driver.continuous) return 'all'
@@ -83,6 +102,7 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
   }
   function sync() {
     const selected=active()
+    hands.classList.toggle('active',selected==='manual' && isPlaying())
     for (const button of actions) {
       button.setAttribute('aria-pressed',String(selected===button.dataset.quick && isPlaying()))
     }
@@ -109,6 +129,6 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
     sync, syncPressure,
     get compact() { return phone.matches },
     get showDetails() { return !phone.matches || document.body.classList.contains('advanced') },
-    dispose() { phone.removeEventListener('change',layout) },
+    dispose() { phone.removeEventListener('change',changeLayout) },
   }
 }

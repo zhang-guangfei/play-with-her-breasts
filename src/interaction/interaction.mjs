@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import { createHands } from './hands.mjs'
 import { createHandMotion } from './hand-motion.mjs'
 import { createBodyTouch } from './body-touch.mjs'
+import { wristOffset } from './touch-offset.mjs'
 import { createHeatmap } from '../render/heatmap.mjs'
 import { createFriction, FRICTION_PROFILES } from '../physics/friction.mjs'
 import { createSequence, rollCue } from './sequence.mjs'
@@ -43,7 +44,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   scene.add(hands.root)
   let contact, surface, heatmap, heat=false, drag, hover, force = '', tool='hold', pressure=.65
   let opacity=.50, contactLock=false
-  let handMode=null, lastSide='L'
+  let handMode=null, lastSide='L', touchOffset=false
   let targets = {}, clock=0, start=0, hits=[], preview=false, lastMeter=''
   const spread=.8
   let grip=0, manualTool=tool, damping=.040
@@ -349,7 +350,11 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
       if (touch) cameraTouches.add(e.pointerId)
       return
     }
-    const h=hit(e,contactLock,e.button===0,touch)
+    const map=touch && touchOffset
+      ? wristOffset(canvas.getBoundingClientRect(),camera.position.distanceTo(orbit.target),camera.fov)
+      : null
+    const cursor=map ? map(e) : {clientX:e.clientX,clientY:e.clientY}
+    const h=hit(cursor,contactLock,e.button===0,touch)
     hover=null
     if (!h) {
       if (touch) cameraTouches.add(e.pointerId)
@@ -365,8 +370,8 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     const d=camera.position.distanceTo(position)
     const {right,up}=tangents(normal)
     start=clock
-    drag={id:e.pointerId,right,up,side:h.side,x:e.clientX,y:e.clientY,vector:[0,0],mirror,secondary:e.button===2,flight,inside:true,reach:1,
-      cursor:{clientX:e.clientX,clientY:e.clientY}, live:{}, locked:contactLock&&!h.bodyTouch, body:!!h.bodyTouch,
+    drag={id:e.pointerId,right,up,side:h.side,x:cursor.clientX,y:cursor.clientY,vector:[0,0],mirror,secondary:e.button===2,flight,inside:true,reach:1,
+      cursor,map,live:{},locked:contactLock&&!h.bodyTouch,body:!!h.bodyTouch,
       mpp:2*Math.tan(camera.fov*Math.PI/360)*d/canvas.clientHeight}
     wheelHint()
     canvas.setPointerCapture(e.pointerId)
@@ -420,7 +425,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     if (e.pointerId!==drag.id) return
     if (e.pointerType==='mouse') syncButtons(e)
     if (drag.release) return
-    drag.pending={clientX:e.clientX,clientY:e.clientY}
+    drag.pending=drag.map ? drag.map(e) : {clientX:e.clientX,clientY:e.clientY}
   })
   // Resolve large pointer jumps in metric increments on the simulation
   // clock. A handoff changes the anchor and friction spring, not the load
@@ -839,6 +844,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   return {
     bind, unbind, drive, update, clear, enable, setTouch, setHandMode, loopClip,
     rebindSequence:sequence.rebind,
+    setTouchOffset(on) { touchOffset=on },
     setOpacity(value) { if (Number.isFinite(value)) {opacity=clamp(value,0,1); applyOpacity()} },
     // Both sound and expression follow measured contact. Use one side for
     // travel so mirrored motion does not cancel out at the midline.
