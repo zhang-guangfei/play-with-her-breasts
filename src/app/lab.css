@@ -1,0 +1,640 @@
+:root {
+  --bg:#f3f4f7; --pane:#fff; --line:#e5e7ec; --text:#1d1d1f; --sub:#606674;
+  --mint:#076ad8; --apricot:#c05513; --mono:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --header:58px; --pad:20px; --row:34px; --gap:11px; --dock-height:218px;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  color:var(--text); background:var(--bg); accent-color:var(--mint);
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body,h1,h2,h3,p {margin:0}
+body {height:100dvh; min-height:590px; display:grid; grid-template-rows:var(--header) minmax(0,1fr)}
+header,.row,#caption,#hints,.tools,.switch,button,h2,#hints span,.seg,.view-options,.routine {display:flex; align-items:center}
+header {background:#fbfbfd; padding:0 var(--pad); gap:14px; border-bottom:1px solid var(--line)}
+#logo {display:block; flex:none; width:35px; margin-right:-3px; filter:drop-shadow(0 2px 3px #63268f2b)}
+#logo svg {display:block;width:100%}
+h1,h2 {font-size:15px; font-weight:600; letter-spacing:.5px}
+h2 {gap:8px}
+h2 svg {color:var(--mint)}
+button,select {
+  background:#f3f5f8; border:1px solid #e4e8ee; border-radius:7px;
+  font:inherit; font-size:13px; color:#232832; padding:0 11px; height:var(--row);
+  justify-content:center; gap:6px; white-space:nowrap; touch-action:manipulation;
+  user-select:none; cursor:pointer; transition:background-color .12s,border-color .12s,color .12s;
+}
+select {padding-right:5px; min-width:0; text-overflow:ellipsis}
+option {background:var(--pane); color:var(--text)}
+button:disabled,input:disabled,select:disabled {opacity:.43; cursor:default}
+button:not(:disabled):hover,select:not(:disabled):hover {background-color:#e2ecf8; border-color:#cdd6e3; color:#0560c4}
+button:not(:disabled):active {background:#dcecff}
+button:focus-visible,select:focus-visible,input:focus-visible,.switch:focus-within {outline:2px solid var(--mint); outline-offset:2px}
+button svg:only-child {margin:0 -5px}
+svg.icon {width:17px; height:17px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round}
+.grow {flex:1}
+.row {gap:8px}
+.seg {border-radius:9px; background:#ecedf1; border:1px solid var(--line); padding:3px; gap:2px; min-width:0}
+.seg button {flex:1; border-color:transparent; background:transparent; padding:0 7px; border-radius:6px; color:#555c66; height:calc(var(--row) - 2px)}
+.seg button[aria-pressed=true],button[aria-pressed=true],button.active,button.active:not(:disabled):hover {
+  background:#e5f1ff; color:#0069d8; border-color:#acd4ff;
+}
+#fps,#time,output,#unit,#scale {font:13px var(--mono); font-variant-numeric:tabular-nums}
+#fps,#time {color:var(--sub)}
+main {display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,26vw,410px); min-height:0}
+#workspace {display:grid; grid-template-rows:minmax(0,1fr) auto; min-width:0}
+
+/* Viewport and inspection controls */
+#stage {position:relative; overflow:hidden}
+#scene,#overlay {width:100%; height:100%; position:absolute; inset:0; display:block; touch-action:none}
+#scene {cursor:grab}
+#overlay {pointer-events:none}
+#caption,.tools,.view-options,#hints,#feedback,#contacts {position:absolute; z-index:1; color:#414856; font-size:12px}
+#caption {top:18px; left:var(--pad); gap:10px; pointer-events:none}
+#caption b {font-size:14px; color:#1d1d1f; font-weight:600}
+#caption span {font:12px var(--mono); padding-left:10px; border-left:1px solid #abb4c2}
+.view-options {left:var(--pad); top:49px; gap:8px}
+#clothes,.tools {background:#ffffffbc; border-color:#ffffffab}
+
+
+#clothes button {height:27px; font-size:12px; padding:0 10px}
+#contacts {top:96px; left:var(--pad); background:#ffffffda; border-radius:8px; padding:10px 13px; border:1px solid #ffffffc9; pointer-events:none}
+#contacts .row {justify-content:space-between; color:#323942}
+#depths>div {display:flex; gap:6px; align-items:center; margin-top:7px}
+#depths strong {font:14px var(--mono); margin-right:3px}
+#depths [data-contact=L] {color:var(--mint)}
+#depths [data-contact=R] {color:var(--apricot)}
+#depths span {width:29px; color:#6a737e; font-size:11px; text-align:center}
+#depths .loaded {color:inherit}
+#depths b {display:block; font:12px var(--mono); margin-top:3px}
+#parts {font-size:11px; color:var(--sub); margin-top:7px}
+#parts span {display:block}
+#parts .gather-sites {display:grid; grid-template-columns:repeat(3,1fr); gap:2px 6px; white-space:nowrap}
+#wheelHint.active {color:var(--mint)}
+#slip {margin-top:5px; font-size:11px; color:#ad5719}
+#slip span {display:block}
+#handModes button {padding-inline:1px!important}
+@media (min-width:1101px) and (max-width:1270px) { #dock #handModes button {font-size:12px} }
+#parts em {font-style:normal; display:block; color:var(--mint); font-size:12px; margin-top:3px}
+#routineNow {
+  position:absolute; z-index:1; left:50%; top:17px; transform:translateX(-50%);
+  border-radius:8px; padding:9px 14px 11px; color:var(--text); pointer-events:none;
+  background:#ffffffed; overflow:hidden; font-size:13px; white-space:nowrap;
+}
+#routineNow b {color:var(--mint)}
+#routineNow span {margin-left:10px; color:#4d5665}
+#routineNow i {position:absolute; left:0; bottom:0; height:3px; background:var(--mint)}
+#peak {border-top:1px solid var(--line); margin-top:8px; padding-top:7px}
+#maxDent {color:var(--text)}
+#key {display:flex; align-items:center; gap:6px; margin-top:6px; color:var(--sub); font:11px var(--mono)}
+#key i {flex:1; height:5px; background:linear-gradient(90deg,#276ce6,#35f4db 26%,#ffe120 50%,#fa3444); border-radius:4px}
+#contacts.heat {display:flex;flex-direction:column}
+#contacts.heat #peak {border:0;padding:0;margin:0;gap:12px}
+#contacts.heat #contactDetails {order:1;margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
+#heatHint {font-size:11px;color:var(--sub);margin-top:6px}
+#heatmap {padding:0}
+#heatmap {border-top-color:var(--line)}
+#dragHint {font-style:normal}
+.tools {top:18px; right:var(--pad); flex-direction:column; gap:3px; border:1px solid #fff9; border-radius:10px; padding:4px}
+.tools button,.heading>button,.transport>button {
+  background:transparent; border-color:transparent; width:34px; height:var(--row); padding:0; color:#4d5564;
+}
+.tools button[aria-pressed=true] {background:#d9eaff; color:var(--mint); border-color:#b2d3ff}
+.tools i {background:#d7dce3; width:24px; height:1px; margin:3px}
+#hints {bottom:13px; width:100%; padding:0 var(--pad); gap:8px; pointer-events:none;}
+#hints span {gap:6px; background:#ffffffa6; padding:5px 9px; border-radius:6px; white-space:nowrap}
+#hints span:last-child {margin-left:auto}
+#feedback {left:50%; top:16px; transform:translateX(-50%); border-radius:8px; padding:7px 14px; background:#ffffffed; color:var(--mint); pointer-events:none}
+
+/* Aligned action, hand and force rows */
+#dock {
+  --label:46px; --control:clamp(218px,24%,315px); --column-gap:clamp(10px,1.4vw,23px);
+  display:grid; gap:var(--gap); border-top:1px solid #e6ebf2;
+  padding:14px var(--pad) 11px; background:#ffffff;
+}
+#dock .modes,#handTools,#external {
+  display:grid; grid-template-columns:var(--label) minmax(0,1fr) var(--control);
+  gap:var(--column-gap); align-items:center;
+}
+#handTools {grid-template-columns:var(--label) minmax(0,1fr) var(--control) var(--control)}
+.label,.control label,.routine label,.presets label,.hint,#unit {color:var(--sub); font-size:12px; white-space:nowrap}
+.label {font-size:13px; color:#474f59}
+#dock .seg {width:100%}
+#dock .seg button {padding:0 4px}
+.control {display:grid; grid-template-columns:52px minmax(40px,1fr) 35px; align-items:center; gap:8px}
+.control output {text-align:right; color:var(--mint)}
+#handTools .strength {grid-template-columns:auto minmax(36px,1fr) 34px auto; gap:6px}
+#contactLock {padding:0 7px; height:29px; border-radius:9px; font-size:12px}
+#contactLock[aria-pressed=true] {background:var(--blue); color:white; border-color:transparent}
+#playAll {color:var(--mint);background:#eef5ff;border:0;padding:0 12px}
+#playAll[aria-pressed=true] {color:white;background:var(--blue)}
+#shapePane .presets {justify-content:space-between}
+#shapePane .presets h3 {margin:0}
+.forces {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px}
+.forces button {padding:0 6px; touch-action:none; min-width:0}
+.forces button .icon {margin:0; color:#0872ec}
+.forces .active .icon {color:inherit}
+.transport {border-top:1px solid var(--line); padding-top:var(--gap); gap:6px}
+#play {background:var(--mint); color:#fff; border-radius:50%; width:var(--row)}
+#play:not(:disabled):hover,#runRoutine:not(:disabled):hover {background:#0062d6; color:#fff; border-color:transparent}
+#rate {color:#242a39; font:13px var(--mono); padding-left:9px; background-color:#f2f4f8; border-color:var(--line)}
+#time {padding:0 8px}
+.routine {margin-left:auto; gap:10px}
+#routine {width:clamp(172px,16vw,280px)}
+#runRoutine {background:var(--mint); color:#fff; border-color:transparent; font-weight:600; min-width:104px}
+#runRoutine:before {content:""; border-left:8px solid currentColor; border-block:5px solid transparent; margin-right:2px}
+#runRoutine[aria-pressed=true]:before {border:0; width:9px; height:9px; background:currentColor; border-radius:1px}
+
+/* Parameter tabs share a scroll region. Keep the response plot in view. */
+aside {display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; background:var(--pane); border-left:1px solid var(--line)}
+aside section {padding:16px var(--pad)}
+#parameters {display:flex; flex-direction:column; min-height:0}
+.heading {margin-bottom:14px; gap:6px}
+.heading>button {width:32px; color:#484e5c; background:#f2f4f7; border-color:#eef0f5}
+.heading select {font-size:12px; background-color:#f2f4f7; padding-left:8px; border-color:#eef0f5}
+#tabs {flex:1}
+#tabs button {padding:0 5px; height:30px; font-size:14px}
+#physicsPane,#shapePane,#touchPane,#studioPane {
+  display:flex; flex-direction:column; min-height:0; flex:1; overflow-y:auto;
+  scrollbar-width:thin; scrollbar-color:#d4d9df transparent;
+}
+.switches {gap:10px; margin-bottom:14px}
+.switch {position:relative; user-select:none; gap:8px; flex:1; background:#f5f6f8; border:1px solid var(--line); border-radius:8px; padding:9px 11px; font-size:13px; cursor:pointer}
+.switch input {position:absolute; opacity:0; width:1px; height:1px}
+.switch b {margin-left:auto; height:15px; width:27px; border-radius:9px; background:#d7d9de; position:relative}
+.switch b:before {content:""; position:absolute; width:11px; height:11px; left:2px; top:2px; background:#fff; border-radius:100%; transition:transform .15s}
+.switch input:checked~b {background:currentColor}
+.switch input:checked~b:before {transform:translateX(12px); background:#fff}
+.switch:has(input:disabled) {color:var(--sub); cursor:default}
+.left {color:var(--mint)}
+.right {color:var(--apricot)}
+.presets {margin-bottom:8px}
+.presets select {flex:1; margin-left:20px}
+#shapePane .presets select {margin-left:0}
+#shapePane .hint {font-size:11px; margin-top:4px; white-space:normal}
+#card,#tuning,#shapeMain,#shapeDetail {display:grid; grid-auto-rows:1fr; flex:1 0 0; max-height:216px}
+#shapeMain {flex-grow:2; max-height:384px}
+#shapeDetail {max-height:192px}
+.param {display:grid; grid-template-columns:74px minmax(40px,1fr) 56px; align-items:center; gap:10px; min-height:32px}
+.param label {font-size:13px; color:#292f3b; cursor:pointer}
+.param output {background:#f5f6f8; border:1px solid #f2f3f6; color:#464c58; border-radius:5px; text-align:center; padding:5px 0}
+.param:focus-within output {border-color:#9dc6ff; color:var(--mint)}
+input[type=range] {
+  margin:0; appearance:none; width:100%; min-width:0; height:24px; cursor:pointer;
+  background:linear-gradient(90deg,var(--mint) var(--fill,0%),#dedfe4 var(--fill,0%)) center/100% 4px no-repeat;
+}
+h3 {margin:12px 0 4px; padding-top:12px; border-top:1px solid var(--line); font-weight:500; font-size:13px; color:var(--sub)}
+#shapePane h3 {margin-top:7px; padding-top:7px}
+#monitor {border-top:1px solid #e1e5ec; background:#fff}
+#monitor .heading {margin-bottom:9px}
+.legends {font:13px var(--mono); justify-content:space-between; margin-bottom:10px}
+.legends span:not(#unit):before {content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; margin-right:6px}
+#curve {display:block; width:100%; height:clamp(72px,12vh,170px); background:#f7f9fc; border-radius:6px; border:1px solid #e8edf4}
+.hint {font-size:11px; margin-top:7px}
+#scale {font-size:11px}
+#loading {position:fixed; inset:var(--header) 0 0; display:grid; place-items:center; background:#f5f5f7f7; text-align:center; z-index:5}
+#loading>div {max-width:min(90vw,560px); padding:26px; overflow-wrap:anywhere}
+#loading h2 {justify-content:center}
+#help {color:var(--sub); margin:14px 0}
+
+/* Workspace surfaces */
+:root {--blue:#0877ed;--space:14px;--radius:20px;--shadow:0 1px 3px #18233c08,0 4px 16px #18233c05}
+header {padding:0 calc(var(--space) + 6px);gap:13px;background:#fafbfd}
+header h1 {font-weight:620;font-size:17px;letter-spacing:.45px;color:#301e48}
+#sound {border:1px solid #e3e6ec;background:#fff;box-shadow:0 1px 3px #20273806;height:32px}
+#sound {border-radius:50%;width:32px;padding:0}
+#sound[aria-pressed=true] {color:var(--mint);background:#e2f0ff;border-color:transparent}
+#fps {margin-right:7px;color:#717987;font-size:12px}
+button,select {border-radius:10px; font-weight:500;transition:background .16s,color .16s,box-shadow .16s,transform .16s}
+button:active:not(:disabled) {transform:scale(.972)}
+select {appearance:none;padding:0 27px 0 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23666c76' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");background-size:12px 12px;background-position:right 10px center;background-repeat:no-repeat}
+.seg {border:0;border-radius:11px;padding:3px;gap:1px}
+.seg button {height:calc(var(--row) - 3px);border-radius:8px;border:0}
+.seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover {background:#fff;color:#1d2026;font-weight:600;box-shadow:0 1px 3px #192e4e1c,0 0 0 .5px #1329530d}
+.seg button:not([aria-pressed=true]):hover {background:#ffffff7a}
+main {padding:var(--space);gap:var(--space)}
+#workspace,aside section {border-radius:var(--radius);box-shadow:var(--shadow);background:#fff;overflow:hidden}
+aside {border:0;gap:var(--space);background:transparent}
+#stage {background:radial-gradient(ellipse at 53% 49%,#fff 0%,#f7f9fe 32%,transparent 69%),linear-gradient(125deg,#e1eafa,#e9ecf5 50%,#dce5f2)}
+#stage[data-light=soft] {background:radial-gradient(ellipse at 50% 36%,#fff,#e8ebee)}
+#stage[data-light=sun] {background:radial-gradient(ellipse at 34% 25%,#fffaf0,#f6e9df 45%,#e4dfe2 97%)}
+#caption {left:calc(var(--pad) + 4px);gap:9px}
+#caption span {font-family:inherit}
+.tools,#clothes,#contacts,#routineNow,#hints span,#feedback {backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);box-shadow:0 1px 2px #1c284509,0 4px 16px #23355009}
+#clothes {border-radius:12px}
+
+#clothes {border:1px solid #ffffffcb;background:#e3e7eed9;padding:2px}
+.tools {border-radius:16px;gap:1px;padding:5px;max-height:calc(100% - 64px)}
+.tools button {flex:1 1 auto;min-height:21px;border-radius:10px}
+.tools button[aria-pressed=true] {background:#e0edff;color:#076bda;border-color:transparent}
+#contacts {border-radius:15px;min-width:171px}
+#contactDetails .row:first-child {font-weight:600}
+#parts {line-height:1.6}
+#feedback,#routineNow {border-radius:14px}
+#hints span {border-radius:20px;background:#ffffffcb;color:#545964}
+#hints span.active {background:#edf5ff}
+#dock {border:0; padding:16px var(--pad) 13px}
+.label {font-weight:600}
+#dock .forces {gap:7px}
+.forces button {background:#f5f7fa;border:0;border-radius:10px}
+.forces button.active,.forces button.active:not(:disabled):hover {color:#fff;background:var(--blue)}
+.control output,.param output {font-variant-numeric:tabular-nums;font-weight:500}
+#play,#runRoutine {background:var(--blue);color:#fff;border:0}
+#play {box-shadow:0 2px 5px #106ee020}
+#runRoutine {border-radius:18px}
+#rate {padding-right:26px}
+#monitor {border-top:0}
+#monitor h2 {font-size:15px;letter-spacing:0}
+.heading>button {border:0;border-radius:50%;height:31px;width:31px;min-width:31px}
+#tabs {min-width:0}
+#tabs button {font-size:13px;height:30px;padding-inline:3px}
+#tabs button {flex:1}
+.switch {background:#f6f7fa;border:0;border-radius:12px}
+.switch b {width:34px;height:20px;border-radius:20px;transition:background .17s;flex-shrink:0}
+.switch b:before {height:16px;width:16px;background:#fff;box-shadow:0 1px 3px #26394c2a}
+.switch input:checked~b {background:#27b863}
+.switch input:checked~b:before {transform:translateX(14px)}
+.switch.left span:before,.switch.right span:before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 1px 0}
+.param output {border:0;background:#f4f6f9;color:#49515f;border-radius:8px}
+.param:focus-within output {background:#e8f2ff;color:#0065cd}
+input[type=range] {background:linear-gradient(90deg,var(--blue) var(--fill,0%),#dfe2e7 var(--fill,0%)) center/100% 4px no-repeat}
+input::-webkit-slider-thumb {appearance:none;width:17px;height:17px;border-radius:50%;border:.5px solid #0001;background:#fff;box-shadow:0 1px 4px #24314438,0 0 1px #17233814}
+input::-moz-range-thumb {width:17px;height:17px;border-radius:50%;border:.5px solid #0001;background:#fff;box-shadow:0 1px 4px #24314438}
+input[type=range]:active::-webkit-slider-thumb {box-shadow:0 1px 3px #24314440,0 0 0 5px #007aff15}
+#studioPane {overflow-y:auto;min-height:0;scrollbar-width:thin}
+#studioPane h3 {display:flex;align-items:center;gap:8px;margin:14px 0 10px;font-weight:600;color:var(--text);padding-top:14px}
+#studioPane h3:first-child {border:0;padding-top:4px;margin-top:0}
+#studioPane h3 .icon,#seeFace,#audition {color:var(--mint)}
+#seeFace,#audition {font-size:12px;margin-left:auto;border-radius:12px;background:#eef5ff;border:0;height:25px}
+#studioPane .param {min-height:39px}
+#studioPane .seg {margin-bottom:5px}
+#studioPane .switch {color:#353943;margin-block:4px}
+#audition:active,#seeFace:active {background:#d2e7ff}
+@media (min-width:831px) and (max-height:910px) {
+  #studioPane h3 {margin:9px 0 7px;padding-top:9px}
+  #studioPane .param {min-height:35px}
+  #studioPane .switch {padding-block:7px;margin-block:2px}
+}
+@media (min-width:831px) and (max-height:800px) {
+  #studioPane h3,#studioPane h3:first-child {margin:3px 0;padding-top:3px}
+  #studioPane .param {min-height:29px}
+  #studioPane .switch {padding-block:6px;margin:1px 0}
+  #studioPane .seg {margin:0}
+}
+.spinner {display:inline-block;width:28px;height:28px;border-radius:50%;border:3px solid #dde3ed;border-top-color:var(--blue);animation:spin .72s linear infinite;margin-bottom:12px}
+@keyframes spin {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce) {* {transition:none!important}}
+
+@media (max-height:800px) {
+  :root {--space:10px; --radius:16px; --header:49px; --pad:16px; --row:31px; --gap:7px; --dock-height:184px}
+  #parameters,#monitor {padding-block:10px}
+  .heading,.switches,.presets {margin-bottom:7px}
+  .switch {padding-block:7px}
+  #tabs button {height:27px}
+  .param {min-height:28px}
+  .param output {padding:4px 0}
+  h3,#shapePane h3 {padding-top:6px; margin-top:6px; margin-bottom:3px}
+  #dock {padding-block:10px 8px}
+  #monitor .heading,.legends {margin-bottom:6px}
+  #shapePane .param {min-height:27px}
+  #curve {height:clamp(64px,10vh,82px)}
+  .hint {margin-top:5px}
+}
+@media (min-width:831px) {
+  #monitor {height:max(var(--dock-height),23dvh); display:flex; flex-direction:column}
+  #curve {flex:1; height:0; min-height:0}
+}
+@media (max-width:1270px) {
+  .forces button .icon {display:none}
+}
+@media (max-width:1150px) {
+  :root {--pad:14px}
+  main {grid-template-columns:minmax(0,1fr) 316px}
+  #dock {--label:41px; --control:190px; --column-gap:10px}
+  #dock .seg button {font-size:12px; padding-inline:2px}
+  .forces {gap:5px}
+  .forces button {padding:0 3px; font-size:12px; gap:3px}
+  #hints {font-size:11px; gap:5px}
+  #hints span {padding:5px 6px}
+  .control {gap:6px}
+  #tabs button {font-size:13px}
+  .presets select {margin-left:0}
+}
+@media (min-width:831px) and (max-width:1020px) {
+  main {grid-template-columns:minmax(0,1fr) 301px}
+  #dock {--control:150px; --column-gap:9px}
+  .label {display:none}
+  #dock .modes {grid-template-columns:minmax(0,1fr) var(--control)}
+  #handTools {grid-template-columns:minmax(0,1fr) var(--control) var(--control)}
+  #external {grid-template-columns:minmax(0,1fr) var(--control)}
+  #modes {display:grid; grid-template-columns:repeat(12,1fr)}
+  #modes button {grid-column:span 3; height:25px}
+  #modes button:nth-child(n+5) {grid-column:span 4}
+  .routine {gap:5px}
+  .routine label,#hints span:nth-child(2) {display:none}
+  #routine {width:132px}
+  #runRoutine {min-width:0; padding:0 8px}
+  #time {padding:0}
+  .control {gap:4px; grid-template-columns:auto minmax(28px,1fr) 32px}
+  #hints {justify-content:space-between}
+}
+@media (min-width:831px) and (max-width:1150px) {
+  #routineNow span {display:none}
+}
+@media (max-width:830px) {
+  :root {--header:48px; --pad:12px; --gap:8px; --row:34px}
+  body {height:auto; display:block}
+  main {display:block}
+  header {height:var(--header); gap:9px}
+  #fps {display:none}
+  #logo {width:24px; margin-right:-3px}
+  h1 {font-size:14px}
+  #stage {height:49dvh; min-height:345px; max-height:540px}
+  #caption {top:17px}
+  #caption span {display:none}
+  .view-options {top:10px; left:auto; right:var(--pad)}
+
+  #clothes button {height:25px; padding:0 8px}
+  .tools {max-height:calc(100% - 96px); top:53px; gap:3px; padding:3px}
+  .tools button {width:31px; height:clamp(23px,3.3dvh,31px)}
+  #contacts {top:auto; bottom:39px; padding:6px 8px}
+  #contacts .row {font-size:10px}
+  #depths>div {margin-top:3px}
+  #depths span {font-size:10px; width:23px}
+  #depths b {font-size:10px}
+  #feedback {top:auto; bottom:40px; white-space:nowrap}
+  #routineNow {top:auto; bottom:40px; font-size:12px; padding:6px 10px 8px}
+  #routineNow span {display:none}
+  #parts {font-size:10px; line-height:1.35}
+  #hints {bottom:7px; justify-content:space-between}
+  #dock {padding:10px var(--pad); --column-gap:10px; --control:168px}
+  #dock .modes {grid-template-columns:minmax(0,1fr) var(--control)}
+  #handTools {grid-template-columns:minmax(0,1fr) var(--control) var(--control)}
+  #external {grid-template-columns:minmax(0,1fr) var(--control)}
+  #modes {display:grid; grid-template-columns:repeat(12,1fr)}
+  #modes button {grid-column:span 3}
+  #modes button:nth-child(n+5) {grid-column:span 4}
+  .control {grid-template-columns:auto minmax(35px,1fr) 32px; gap:5px}
+  .label {display:none}
+  .routine {gap:7px}
+  #routine {width:145px}
+  aside {grid-template-columns:1fr 1fr; grid-template-rows:auto; border-top:1px solid var(--line); border-left:0}
+  aside section {min-width:0}
+  #monitor {border-top:0}
+  #curve {height:150px}
+  #parameters {display:block}
+  #physicsPane,#shapePane {display:block; overflow:visible}
+  #card,#tuning,#shapeMain,#shapeDetail {max-height:none}
+  .param {min-height:40px}
+}
+@media (min-width:641px) and (max-width:710px), (min-width:831px) and (max-width:860px) {
+  #handModes button {font-size:11px}
+}
+@media (max-width:640px) {
+  #stage {height:46dvh}
+  #scene,#overlay {top:18px}
+  #contacts {min-width:0; top:53px; bottom:auto; left:9px; width:108px; padding:6px}
+  #depths {display:flex; gap:8px}
+  #depths>div {display:grid; flex:1; gap:1px}
+  #depths strong {font-size:12px; margin:0; text-align:center}
+  #depths span {display:flex; justify-content:space-between; align-items:baseline; width:100%}
+  #depths b {margin:0}
+  #parts .gather-sites {grid-template-columns:repeat(2,1fr)}
+  #peak {display:block; margin-top:4px; padding-top:4px}
+  #maxDent {display:block; font-size:11px; margin-top:2px}
+  #key {font-size:10px}
+  #hints span {padding-inline:4px}
+  #dock #external {grid-template-columns:1fr;row-gap:4px}
+  #dock .modes,#handTools {grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:4px}
+  #modes,#handModes,.modes .control {grid-column:1/-1}
+  #dock .modes>.control {grid-template-columns:60px minmax(60px,1fr) 34px}
+  #handTools .control {grid-template-columns:auto minmax(34px,1fr) 30px}
+  .control label,.control output {font-size:12px}
+  .control input[type=range] {height:28px}
+  #handModes button {font-size:12px; padding-inline:0!important}
+  #slip {font-size:10px}
+  #modes button {height:29px}
+  .forces {gap:4px}
+  #hints span:nth-child(2) {display:none}
+  #hints {font-size:10px}
+  .transport {display:grid; grid-template-columns:auto auto auto auto 1fr; row-gap:9px}
+  #time {text-align:right; padding-right:0}
+  .routine {grid-column:1/-1; width:100%; margin-left:0}
+  #routine {width:auto; flex:1}
+  aside {display:flex; flex-direction:column}
+  #monitor {order:-1; border-bottom:1px solid var(--line)}
+  #curve {height:95px}
+  #parameters,#monitor {padding:14px var(--pad)}
+}
+@media (max-width:370px) {
+  #handModes button {font-size:11px}
+  :root {--pad:9px}
+  header {gap:6px}
+  header h1 {font-size:14px;letter-spacing:0}
+  #hints {font-size:10px}
+  #hints .icon {display:none}
+}
+@media (max-width:1270px) and (min-width:1021px) {
+  #dock {--control:clamp(160px,23.6%,206px); --column-gap:10px}
+  #dock .control {gap:5px}
+  #dock .seg button {padding-inline:3px;font-size:12px}
+  #modes button {flex:auto}
+  #handModes button {font-size:12px}
+}
+@media (max-width:1150px) {
+ :root {--space:10px}
+ #tabs button {font-size:12px}
+ #dock #handModes button {font-size:12px}
+}
+@media (min-width:831px) and (max-width:1020px) {
+ #dock {--control:144px;--column-gap:7px}
+ #dock #handModes button {font-size:11.5px}
+ #dock .forces {gap:3px}
+ .forces button {font-size:12px}
+ .tools {right:10px;top:10px}
+ #rate {padding-right:22px}
+ .control {gap:4px}
+}
+@media (max-width:830px) {
+ :root {--space:9px;--radius:17px}
+ main {padding:var(--space)}
+ aside {border:0;margin-top:var(--space)}
+ #stage {background-position:center}
+ #studioPane {overflow:visible}
+ #dock {padding:12px}
+ #caption {left:13px}
+ #logo {width:26px}
+ #sound {height:30px;width:30px}
+ #dock .forces {gap:4px}
+}
+@media (max-width:640px) {
+ #dock {padding:10px 12px}
+ #caption {font-size:11px}
+ #caption b {font-size:12px}
+ #hints {bottom:8px}
+ #monitor {border:0}
+ #modes {row-gap:3px}
+ .forces button {min-height:34px}
+ .tools {right:9px}
+ #contacts {font-size:11px;left:7px}
+ #heatHint {font-size:10px;line-height:1.5}
+ #dock #handModes button {font-size:12px}
+ #parameters,#monitor {padding:16px}
+ #tabs button {font-size:13px}
+}
+/* Keep the heat scale and the mesh visible together on small stages.
+   The detailed contact readout remains available in the regular view. */
+@media (max-width:1020px), (max-height:720px) {
+ #contacts.heat #contactDetails {display:none}
+}
+@media (max-width:370px) {
+ #tabs button {font-size:12px}
+ #parameters,#monitor {padding:12px}
+ .routine label {display:none}
+ #hints span:last-child {max-width:48%;overflow:hidden}
+}
+.surfaceOptions,.voiceRow {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.surfaceOptions .switch {min-width:0;font-size:12px;gap:3px;padding-inline:8px}
+.voiceRow {grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-block:4px}
+.voiceRow select {width:100%;min-width:0}
+.voiceRow button {color:var(--mint);background:#eef5ff;border:none;font-weight:500}
+#voiceFiles {grid-template-columns:repeat(3,minmax(0,1fr))}
+#voiceFiles button {padding-inline:2px;font-size:12px}
+#voiceEditor {margin-top:8px;padding:8px;background:#f5f7fa;border-radius:10px}
+#voiceEditor summary {font-size:13px;font-weight:550;color:var(--mint);cursor:pointer}
+#voiceEditor[open] summary {margin-bottom:8px}
+#voiceEditor button,#voiceEditor select {height:30px;padding-inline:7px;font-size:12px}
+#voiceList {overflow:auto;max-height:clamp(130px,25vh,230px);background:#fff;border-radius:8px}
+#voiceList .voiceRow {grid-template-columns:auto 1fr minmax(76px,35%);padding:5px 7px;margin:0}
+#voiceList .voiceRow + .voiceRow {border-top:1px solid var(--line)}
+#voiceList .voiceRow.current {background:#e6f1ff}
+#voiceList span {font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+#voiceList .voiceRow button {background:transparent;padding-inline:4px}
+#voiceList .voiceRow button:hover {background:#dcecff}
+#voiceList.muted .voiceRow button {color:var(--sub)}
+#voiceSaveHint {margin-top:6px;white-space:normal}
+#voiceStatus {font-size:12px;line-height:1.55;color:#57677b;overflow-wrap:anywhere}
+#voiceStatus:not(:empty) {margin-top:4px}
+#studioPane h3:not(:first-child) {margin:7px 0;padding-top:7px}
+#studioPane > * {flex-shrink:0;min-width:0}
+#handEffects {margin-top:4px;padding-top:4px;border-top:1px solid #edf0f5}
+#studioPane .param {min-height:32px}
+#studioPane .switch {padding-block:6px}
+@media (max-width:830px) {
+ #studioPane .param {min-height:38px}
+ #studioPane .param input {height:32px}
+}
+@media (min-width:831px) and (max-height:940px) {
+ #studioPane h3:not(:first-child) {margin:4px 0;padding-top:4px}
+ #studioPane .switch {padding-block:5px;margin:2px 0}
+ #studioPane .param {min-height:30px}
+ #studioPane .seg {margin-bottom:2px}
+}
+#touchPane h3 {display:flex;align-items:center;justify-content:space-between;font-weight:600;color:var(--text);margin-bottom:10px}
+#profileSource {font-size:11px;font-weight:400;color:var(--sub);font-variant-numeric:tabular-nums}
+#touchPane .param {min-height:39px}
+#touchPane .hint {white-space:normal;line-height:1.6;font-size:12px;margin:6px 0}
+#touchPane > * {flex-shrink:0}
+.weightPlot {background:#f6f8fc;border-radius:14px;padding:10px;margin-bottom:8px;font-size:11px;color:#596579;font-variant-numeric:tabular-nums}
+.plotHead,.plotRadii {display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.plotHead .seg {padding:2px;border-radius:9px}
+.plotHead button {height:24px;border-radius:7px;padding-inline:8px;font-size:12px;flex:auto}
+.plotHead b,.plotRadii b {font-weight:550;color:#29374a}
+#weightCurve {display:block;width:100%;margin:6px auto 4px;font-size:10px;fill:#596579;touch-action:pan-y;cursor:crosshair;user-select:none}
+#weightCurve:focus-visible {outline:2px solid var(--blue);outline-offset:1px;border-radius:5px}
+.weightKey {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:0}
+.weightKey div+div {border-left:1px solid #dfe5ed}
+.weightKey dt {display:flex;align-items:center;justify-content:center;gap:4px}
+.weightKey dt::before {content:"";width:12px;border-top:2px solid #0071e3}
+.weightKey div:nth-child(2) dt::before {border-top:2px dashed #d56620}
+.weightKey div:nth-child(3) dt::before {border-top:2px dotted #8954ca}
+.weightKey dd {margin:2px 0 0;font-size:13px;font-weight:600;color:#076ad8}
+#tensionValue {color:#ac4e10}
+#localValue {color:#7444b5}
+.plotRadii {border-top:1px solid #dfe5ed;margin-top:8px;padding-top:7px}
+@media (min-width:831px) and (max-height:940px) {
+ #touchPane .param {min-height:34px}
+ #touchPane h3 {margin:7px 0;padding-top:8px}
+ #weightCurve {max-width:305px}
+}
+@media (min-width:831px) and (max-height:800px) {
+ #touchPane .param {min-height:31px}
+ #touchPane h3 {margin-bottom:6px}
+ .weightPlot {padding-block:7px;margin-bottom:4px}
+ #weightCurve {max-width:280px;margin-block:2px}
+}
+@media (max-width:830px) {
+ #touchPane {overflow:visible}
+ #weightCurve {max-width:370px}
+ .plotHead button {height:30px}
+}
+/* Keep transport controls and all five gesture titles legible at narrow widths. */
+.forces {grid-template-columns:repeat(4,minmax(0,1fr)) minmax(67px,1.22fr)}
+#prevRoutine,#nextRoutine {color:#006ad3;border:0;padding:0;flex:0 0 30px;height:30px;border-radius:50%;background:#eef5ff}
+#prevRoutine:hover,#nextRoutine:hover {background:#ddebff}
+#prevRoutine:disabled,#nextRoutine:disabled {background:#f3f4f7}
+.routine {min-width:0;gap:6px}
+#routine {min-width:0;text-overflow:ellipsis}
+@media (min-width:831px) and (max-width:1100px),(min-width:641px) and (max-width:719px) {
+ .routine label {display:none}
+ #time {display:none}
+ .transport,.routine {gap:4px}
+ #runRoutine {padding:0 7px;min-width:0}
+ #routine {width:clamp(112px,14vw,148px)}
+}
+@media (max-width:456px) {
+ .routine label {display:none}
+ #runRoutine {min-width:0;padding:0 9px}
+ #prevRoutine,#nextRoutine {flex-basis:28px;height:28px}
+}
+@media (min-width:641px) and (max-width:1150px) {
+ #handTools .strength {grid-template-columns:auto minmax(36px,1fr) 32px auto;gap:3px}
+ #contactLock {font-size:11px;padding:0 4px}
+}
+@media (min-width:1021px) {
+ #handTools {grid-template-columns:var(--label) minmax(0,1fr) calc(var(--control) + 26px) var(--control)}
+}
+@media (min-width:641px) and (max-width:830px),(min-width:861px) and (max-width:1020px) {
+ #handTools {grid-template-columns:minmax(0,1fr) calc(var(--control) + 26px) var(--control)}
+}
+@media (max-width:640px) {
+ #handTools .strength {grid-template-columns:auto minmax(50px,1fr) 32px auto}
+ #contactLock {padding-inline:5px}
+}
+@media (max-width:420px) {
+ #handTools .control {grid-column:1/-1;grid-template-columns:60px minmax(60px,1fr) 34px}
+ #handTools .strength {grid-template-columns:60px minmax(60px,1fr) 34px auto}
+}
+#dock #external {grid-template-columns:var(--label) minmax(0,1fr) minmax(80px,14%)}
+@media (max-width:1020px) {
+ #dock #external {grid-template-columns:minmax(0,1fr) minmax(70px,14%)}
+}
+@media (max-width:520px) {
+ #dock #external {grid-template-columns:minmax(0,1fr) 48px;gap:4px}
+ #playAll {padding:0;font-size:12px}
+ #playAll .icon {display:none}
+ #dock #external .forces {gap:3px;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(56px,1.35fr)}
+}
+
+/* Leave just the live canvas and a compact sound / exit pair. */
+#focusMode {flex:none;width:32px;height:32px;padding:0;border-radius:50%;background:white;border:1px solid #e3e6ec}
+#focusMode:not(:disabled):hover {color:var(--mint);background:#e2f0ff}
+#focusMode svg {width:18px;height:18px}
+body.focus-mode {display:block;height:100dvh;min-height:0;overflow:hidden}
+.focus-mode header {
+  position:fixed;z-index:3;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+  height:auto;padding:4px;gap:4px;border:1px solid #ffffffbc;border-radius:28px;
+  background:#ffffffc9;backdrop-filter:blur(16px) saturate(150%);box-shadow:0 2px 12px #23355014;
+}
+.focus-mode header > :not(#sound,#focusMode),.focus-mode aside,.focus-mode #dock,
+.focus-mode #stage > :not(#scene) {display:none}
+.focus-mode main,.focus-mode #workspace,.focus-mode #stage {
+  display:block;height:100%;min-height:0;max-height:none;padding:0;border-radius:0;
+}
+.focus-mode #scene {inset:0}
+.focus-mode #sound,.focus-mode #focusMode {width:36px;height:36px;border-color:transparent}
+.focus-mode #focusMode {background:var(--blue);color:#fff}
+@media (max-width:830px) {
+  #focusMode {width:30px;height:30px}
+}
+@media (pointer:coarse),(max-width:830px) {
+  .focus-mode #sound,.focus-mode #focusMode {width:44px;height:44px}
+}
