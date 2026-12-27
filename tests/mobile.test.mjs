@@ -22,7 +22,8 @@ test('the mobile presets keep the navel in frame and the cut below the screen',(
     }
     for (const height of [1.071,1.081,1.091]) assert.ok(Math.abs(y(height,.064))<1)
     const lowerEdge=pose.center-(pose.distance-.06)*Math.tan(camera.fov*Math.PI/360)
-    assert.ok(Math.abs(lowerEdge-(view==='home'?1.009:1.000))<.001)
+    assert.ok(Math.abs(lowerEdge-(view==='home'?1.029:1.020))<.001)
+    if (view==='focus') assert.ok(Math.abs(y(1.398,.04))<1)
     assert.ok(Math.abs(y(1.37,0))<1)
     if (view==='focus' && aspect>.75) assert.ok(y(1.404,.04)>1)
     if (view==='home') assert.ok(Math.abs(y(1.664,0))<1)
@@ -63,14 +64,31 @@ test('focus fits both sides on tall screens even at maximum size',()=>{
   }
 })
 
-test('the wrist mapping offsets towards the upper left and follows zoom',()=>{
+test('the palm offset projects vertically at the current zoom',()=>{
   const rect={left:8,top:62,width:374,height:708}
-  const point={clientX:244,clientY:431}
-  const near=wristOffset(rect,1.52,12.65)(point)
-  const far=wristOffset(rect,2.15,16.28)(point)
-  assert.ok(near.clientX<far.clientX && far.clientX<point.clientX)
-  assert.ok(near.clientY<far.clientY && far.clientY<point.clientY)
-  assert.ok(point.clientX-near.clientX>60 && point.clientY-near.clientY>80)
+  const point={clientX:195,clientY:416}
+  const aspect=rect.width/rect.height
+  for (const view of ['home','focus']) {
+    const {distance}=torsoFrame(view,aspect)
+    const fov=fieldOfView(view,aspect,true)
+    const p=wristOffset(rect,distance,fov)(point)
+    const camera=new PerspectiveCamera(fov,aspect,.025,12)
+    const heel=new Vector3(0,-.055,-distance).project(camera)
+    assert.ok(Math.abs(point.clientY-p.clientY+heel.y*rect.height/2)<1e-6)
+    assert.equal(p.clientX,point.clientX)
+  }
+})
+
+test('touch offset leaves X unchanged everywhere at every zoom',()=>{
+  for (const [width,height] of screens) for (const d of [.3,1.6,2.2,4]) {
+    const rect={left:8,top:62,width,height}
+    const map=wristOffset(rect,d,13.93)
+    for (const x of [0,8,15,width*.3,width/2,width*.7,width-15,width-8,width]) {
+      const point={clientX:rect.left+x,clientY:rect.top+height/2}
+      assert.equal(map(point).clientX,point.clientX)
+      assert.ok(map(point).clientY<point.clientY)
+    }
+  }
 })
 
 test('offset strokes can still reach every screen edge without jumps or reversed movement',()=>{

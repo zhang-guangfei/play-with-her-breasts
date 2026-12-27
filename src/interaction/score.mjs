@@ -32,7 +32,7 @@ export const clips = [
   ['gatherRoll','环动聚拢','hold','both','保持向内的轻推，沿小椭圆缓缓环动'],
   ['retrace','单指折返','single','L','沿斜弧滑向上方，稍停后原路返回'],
   ['pinchRoll','抓取揉动','multi','both','五指收拢，掌心悬空，沿窄环揉动'],
-  ['palmRoll','交错环揉','hold','both','掌心与五指贴合，左右手上下交错绕环'],
+  ['palmRoll','交错环揉','hold','both','双掌交替向内上方滚动，回程放松'],
   ['patAlternate','交替拍打','hold','both','左右轮流轻拍，每侧两次，拍后离开'],
   ['patBoth','双掌拍打','hold','both','双手同步轻拍，再稍加力拍一次'],
   ['spiral','单指螺旋','single','R','指腹从中心向外绕，逐渐放大半径'],
@@ -43,6 +43,31 @@ export const clips = [
 const sat = x => Math.max(0,Math.min(1,x))
 const ease = t => sat(t)**2*(3-2*sat(t))
 const tau = 2*Math.PI
+
+// Two tilted ovals per clip. The second palm follows by slightly less than
+// half a revolution, so the two wrists never reverse at the same instant.
+export function palmRoll(time,side,loop=false) {
+  const s=side==='L'?1:-1
+  const t=loop?Math.max(0,time):Math.max(0,Math.min(seconds,time))
+  const edge=loop?t:Math.min(t,seconds-t)
+  const reach=ease(edge/.30)
+  const seat=ease((edge-.22)/.23)
+  const phase=tau*(2*(t-.28)/seconds+(s<0 ? .44 : 0))
+  const angle=phase+.13*Math.sin(phase+.45)-.055*Math.sin(2*phase)
+  const x=Math.cos(angle),y=Math.sin(angle)
+  // Lead the inward sweep with the palm. Fingers close slightly later,
+  // then ease open on the outer return without dropping contact.
+  const weight=.5+.5*Math.cos(angle-1.12)
+  const p=seat*(.58+.38*weight)
+  return {
+    x:s*(.019*x-.0045*y-.002)*seat,
+    y:(.023*y-.0025*Math.cos(2*angle)+.001)*seat,
+    z:-(.010+.004*weight)*p,u:0,v:0,p,
+    grip:seat*(.58+.27*Math.cos(angle-1.52)),
+    bank:s*.115*Math.sin(angle-.38)*seat,
+    hover:.055*(1-reach),
+  }
+}
 
 // A single pointer trace for comparing single, multi and hold at equal load.
 // Starts and ends at the picked point. Apply the X/Y displacement only once.
@@ -140,15 +165,7 @@ export function cue(clip,time,side) {
       y=.023*Math.cos(turn)*hold(.2,.33,.69,.83)
       break
     }
-    case 'palmRoll': {
-      const turn=tau*ramp(.17,.85)
-      grip=.8*hold(.13,.32,.7,.89)
-      p=gate*(.86+.08*Math.sin(turn))
-      x=.03*Math.sin(turn)
-      y=-s*.021*Math.cos(turn)
-      z=-.016
-      break
-    }
+    case 'palmRoll': return palmRoll(time,side)
     case 'patAlternate':
     case 'patBoth': {
       // Approach a staging distance, make two short strokes along the

@@ -3,6 +3,7 @@ import { createHands } from './hands.mjs'
 import { createHandMotion } from './hand-motion.mjs'
 import { createBodyTouch } from './body-touch.mjs'
 import { wristOffset } from './touch-offset.mjs'
+import { createTouchGesture } from './touch-gesture.mjs'
 import { createHeatmap } from '../render/heatmap.mjs'
 import { createFriction, FRICTION_PROFILES } from '../physics/friction.mjs'
 import { createSequence, rollCue } from './sequence.mjs'
@@ -20,7 +21,7 @@ const loadedDepth = .00005
 // Maximum normal travel in metres for a manual, pressure-controlled stroke.
 const strokeDepth = {single:.016,multi:.013,hold:.014}
 // Keep an arc even if friction saturates, without bypassing low-load slip.
-const orbitShare=action=>action==='circle'||action==='palmRoll'||action==='roll' ? .27 : 0
+const orbitShare=action=>action==='palmRoll' ? .48 : action==='circle'||action==='roll' ? .27 : 0
 
 // Count individual pads as before. A finger can touch with more than one
 // phalanx, so count it only once per side for the gather readout.
@@ -45,6 +46,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   let contact, surface, heatmap, heat=false, drag, hover, force = '', tool='hold', pressure=.65
   let opacity=.50, contactLock=false
   let handMode=null, lastSide='L', touchOffset=false
+  const gesture=createTouchGesture(orbit,()=>{ if (drag?.touch) stop() })
   let targets = {}, clock=0, start=0, hits=[], preview=false, lastMeter=''
   const spread=.8
   let grip=0, manualTool=tool, damping=.040
@@ -65,6 +67,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   const multipliers=Object.fromEntries(Object.entries(FRICTION_PROFILES).map(([id,p])=>[id,p.coefficient]))
   const friction={}, slides={L:null,R:null}
   const activeInput=()=>!!((drag&&!drag.release)||force||sequence.running)
+  const forceLoop=()=>force && force!=='pulse' ? force : null
   const field=$('friction')
   function wheelHint() {
     const active=activeInput()||actorActive
@@ -84,6 +87,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
       hits=[]
       resetSlip()
       selectTool(clip.tool)
+      showForce(sequence.loop)
       for (const side of sides) {
         if (clip.side==='both'||side===clip.side) targets[side]=surface.center(side,clip.id)
       }
@@ -94,6 +98,13 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   const buttons = [...document.querySelectorAll('[data-force]')]
   const tools = [...document.querySelectorAll('[data-tool]')]
   const allowed = side => physics.options['enabled'+side]
+  function showForce(action) {
+    for (const b of buttons) {
+      const on=b.dataset.force===action
+      b.classList.toggle('active',on)
+      if (b.dataset.force!=='pulse') b.setAttribute('aria-pressed',String(on))
+    }
+  }
 
   function showPeak(peak) {
     // Wait through the spring's last small overshoot before reporting
@@ -148,18 +159,20 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   }
 
   function stop(keepSequence=false) {
+    gesture.discard()
     if (sequence.running && !keepSequence) sequence.stop()
-    if (!sequence.running && tool!==manualTool) selectTool(manualTool)
-    force=''
+    if (!keepSequence || !forceLoop()) force=''
+    if (!sequence.running && !force && tool!==manualTool) selectTool(manualTool)
     bodyFeedback=null
     resetSlip()
     grip=0
-    if (drag && !drag.release && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
+    if (drag && !drag.touch && !drag.release && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
     drag=hover=null
     wheelHint()
     targets={}
     orbit.enabled=true
-    buttons.forEach(b=>b.classList.remove('active'))
+    showForce(force || sequence.loop)
+    playbackChanged?.()
     canvas.style.cursor=''
     invalidate()
   }
@@ -294,7 +307,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     invalidate()
   }
   $('strength').oninput=()=>setPressure(+$('strength').value/100)
-  setPressure(.65)
+  setPressure(pressure)
   $('contactLock').onclick=()=>{
     contactLock=!contactLock
     $('contactLock').setAttribute('aria-pressed',String(contactLock))
@@ -339,30 +352,30 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     invalidate()
   }
   canvas.addEventListener('contextmenu',e=>e.preventDefault())
-  // A gesture starting off the visible mesh belongs to OrbitControls until
-  // its last finger lifts, even when the second finger lands on the model.
-  const cameraTouches=new Set()
   canvas.addEventListener('pointerdown',e=>{
-    if (drag?.release) stop()
-    if (drag || (e.button!==0 && e.button!==2)) return
     const touch=e.pointerType==='touch'
-    if (force || (touch && cameraTouches.size)) {
-      if (touch) cameraTouches.add(e.pointerId)
-      return
-    }
+    if (touch && !gesture.down(e.pointerId)) return
+    if (drag?.release) stop()
+    if (drag || force || (e.button!==0 && e.button!==2)) return
     const map=touch && touchOffset
       ? wristOffset(canvas.getBoundingClientRect(),camera.position.distanceTo(orbit.target),camera.fov)
       : null
     const cursor=map ? map(e) : {clientX:e.clientX,clientY:e.clientY}
     const h=hit(cursor,contactLock,e.button===0,touch)
     hover=null
-    if (!h) {
-      if (touch) cameraTouches.add(e.pointerId)
-      return
+    if (!h) return
+    if (touch) gesture.contact(()=>beginContact(e,h,cursor,map,true),sequence.running)
+    else {
+      e.stopImmediatePropagation()
+      beginContact(e,h,cursor,map,false)
     }
+  },true)
+  function beginContact(e,h,cursor,map,touch) {
     if (sequence.running) stop()
-    e.stopImmediatePropagation()
-    orbit.enabled=false
+    if (!touch) {
+      orbit.enabled=false
+      canvas.setPointerCapture(e.pointerId)
+    }
     const mirror=!h.bodyTouch && (handMode==='two' || e.button===2)
     lastSide=h.side
     aim(h,mirror)
@@ -370,15 +383,13 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     const d=camera.position.distanceTo(position)
     const {right,up}=tangents(normal)
     start=clock
-    drag={id:e.pointerId,right,up,side:h.side,x:cursor.clientX,y:cursor.clientY,vector:[0,0],mirror,secondary:e.button===2,flight,inside:true,reach:1,
+    drag={id:e.pointerId,touch,right,up,side:h.side,x:cursor.clientX,y:cursor.clientY,vector:[0,0],mirror,secondary:e.button===2,flight,inside:true,reach:1,
       cursor,map,live:{},locked:contactLock&&!h.bodyTouch,body:!!h.bodyTouch,
       mpp:2*Math.tan(camera.fov*Math.PI/360)*d/canvas.clientHeight}
     wheelHint()
-    canvas.setPointerCapture(e.pointerId)
     canvas.style.cursor='grabbing'
     resume()
-  },true)
-  // A drag belongs to the surface or the camera from the initial hit.
+  }
   // Pointer events only send down/up for the first/last mouse button.
   // Also handle the second button changing without any cursor movement.
   function syncButtons(e) {
@@ -407,7 +418,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     drag.pending=null
     hover=e.pointerType==='touch' ? null : hit(e)
     orbit.enabled=true
-    if (canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
+    if (!drag.touch && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
     canvas.style.cursor=hover?'crosshair':'grab'
     wheelHint()
     invalidate()
@@ -506,7 +517,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   canvas.addEventListener('pointerleave',()=>{hover=null; invalidate()})
   for (const event of ['pointerup','pointercancel','lostpointercapture']) {
     canvas.addEventListener(event,e=>{
-      cameraTouches.delete(e.pointerId)
+      if (e.pointerType==='touch') gesture.end(e.pointerId,event==='pointerup')
       if(drag?.id!==e.pointerId || drag.release)return
       // Chromium can release capture when the context button goes up
       // even while the primary button is still down over the canvas.
@@ -519,33 +530,32 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
       else stop()
     },true)
   }
-  window.addEventListener('blur',()=>{if (drag||force) stop()})
+  window.addEventListener('blur',()=>{
+    gesture.reset()
+    if (drag||force==='pulse') stop()
+  })
+  function bindForce() {
+    for (const side of sides) if (allowed(side)) targets[side]=surface.center(side,force)
+  }
   for (const b of buttons) {
     const action=b.dataset.force
-    b.title=({pulse:'点击拍打一次，观察释放回弹',lift:'按住从下缘托高',
-      gather:'按住循环向内推，再缓慢放松',circle:'按住所选手势画圈，轻压滑动，重压带动表面',
-      palmRoll:'按住循环第 31 组，双手全掌握持，上下交错绕环'})[action]
-    function begin() {
+    b.title=action==='pulse'?'点击拍打一次，观察释放回弹':'点击循环播放，再次点击停止'
+    b.onclick=()=>{
       if (!surface || b.disabled) return
+      if (action!=='pulse' && (force===action || sequence.loop===action)) {
+        stop()
+        return
+      }
       stop()
       force=action
       if(fromBelow(action)||isGather(action)||action==='pulse'||action==='palmRoll') selectTool('hold')
       wheelHint()
       start=clock
-      for (const side of sides) if (allowed(side)) targets[side]=surface.center(side,force)
-      b.classList.add('active')
+      bindForce()
+      showForce(action)
+      playbackChanged?.()
       resume()
     }
-    if (action==='pulse') {
-      b.onclick=begin
-      continue
-    }
-    b.onpointerdown=e=>{
-      if (e.button || b.disabled) return
-      begin()
-      b.setPointerCapture(e.pointerId)
-    }
-    b.onlostpointercapture=()=>{if(force===action)stop()}
   }
 
   function tangents(normal) {
@@ -581,13 +591,17 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     }
     switch (force) {
       case 'pulse': return [0,-.013*tap().p,-.023*tap().p]
-      case 'lift': return [0,.039*a*clamp((clock-start)/.21,0,1),.003]
       default: return [0,0,0]
     }
   }
   // The local surface response uses each fingertip independently in Core/contact.
   function sampleAction(side) {
     const t=clock-start, sign=side==='L'?1:-1
+    if (force==='lift') {
+      const entry=ease(t/.22), lift=.5-.5*Math.cos(t*2*Math.PI/1.85)
+      const p=entry*(.48+.52*lift)
+      return {x:0,y:entry*(.003+.036*lift),z:.003*p,u:0,v:0,p,grip:0,hover:.04*(1-entry)}
+    }
     if (force==='gather') {
       // Keep the web seated while easing back between pushes.
       const phase=t%1.7
@@ -691,7 +705,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     const action=sequence.action||force
     const below=fromBelow(action)
     const entry=clamp((clock-start)/.13,0,1)
-    const wrapped=tool!=='single' && !drag?.body && (drag || (!active && (preview || hover)))
+    const wrapped=tool!=='single' && !drag?.body && (action==='palmRoll' || drag || (!active && (preview || hover)))
     let restShell
     for (const side of sides) {
       if (!allowed(side)) {
@@ -701,7 +715,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
       const showPreview=preview && (handMode!=='one' || side===(hover?.side ?? lastSide) || !allowed(lastSide))
       const target=active?targets[side]:hover?.side===side?hover:showPreview?(targets[side]??=surface.center(side)):null
       if (!wrapped || !target) strokes[side]=null
-      else if (!strokes[side] || strokes[side].drag!==drag) strokes[side]={drag}
+      else if (!strokes[side] || strokes[side].drag!==drag || strokes[side].action!==action) strokes[side]={drag,action}
       // Keep the last placed hand during a short fade-out. It has no
       // probes once released, so the residual image never applies force.
       const fadeTime=drag?.swapUntil>clock ? .065 : target ? Math.min(.12,drag?.flight??.12) : .105
@@ -795,7 +809,7 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
       const air=drag && tool!=='single' ? .007*(1-gap)*(1-ease(approach()/.52)) : 0
       const mode=tool==='hold'?'palm':tool
       const pads=wrapped?hands.wrap(side,mode,position,normal,p,restShell??=surface.clearance(),
-        {grip:g,spread,dt,stroke:strokes[side],lateral:target.extended,overhang,
+        {grip:g,spread,dt,stroke:strokes[side],lateral:target.extended,overhang,bank:q?.bank,
           hover:height+air+(drag ? .015*(1-drag.reach) : 0)})
         :hands.pose(side,mode,position,normal,p,fit,{grip:g,spread,restPhase:clock,air,roll})
       if ((wrapped || hands.root.visible) && !strike) follow.push(side)
@@ -836,14 +850,17 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
   function enable(on,actor=false) {
     actorActive=actor
     for (const b of [...buttons,...tools,$('contactLock'),$('friction'),$('playAll'),$('routine'),$('prevRoutine'),$('nextRoutine'),$('runRoutine')]) b.disabled=!on
-    $('heatmap').disabled=$('strength').disabled=!(on||actor)
+    $('heatmap').disabled=$('strength').disabled=$('quickStrength').disabled=!(on||actor)
     if (!on && !actor && heat) setHeat(false)
     if (!on) clear()
     wheelHint()
   }
   return {
-    bind, unbind, drive, update, clear, enable, setTouch, setHandMode, loopClip,
-    rebindSequence:sequence.rebind,
+    bind, unbind, drive, update, clear, enable, setTouch, setHandMode, setPressure, loopClip,
+    rebindSequence() {
+      if (forceLoop()) bindForce()
+      else sequence.rebind()
+    },
     setTouchOffset(on) { touchOffset=on },
     setOpacity(value) { if (Number.isFinite(value)) {opacity=clamp(value,0,1); applyOpacity()} },
     // Both sound and expression follow measured contact. Use one side for
@@ -864,8 +881,8 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     },
     restore() { contact?.restore() },
     get strongest() { return contact?.strongest },
-    get running() { return sequence.running },
-    get loop() { return sequence.loop },
+    get running() { return sequence.running || !!forceLoop() },
+    get loop() { return sequence.loop || forceLoop() },
     get continuous() { return sequence.continuous },
     get flexion() { return hits.length>actorCount ? hands.flexion(hits[actorCount].side) : preview ? hands.flexion('L') : null },
     get spread() { return spread },
@@ -873,6 +890,6 @@ export function createDriver({canvas, camera, orbit, model, physics, scene, resu
     get frictionByTool() { return {...multipliers} },
     get pressure() { return pressure },
     get contactLock() { return contactLock },
-    dispose() { unbind(); hands.dispose() },
+    dispose() { gesture.reset(); unbind(); hands.dispose() },
   }
 }

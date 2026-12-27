@@ -11,17 +11,26 @@ const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-10, a + ' ≠ ' + b)
 const frames = (clip, side) => Array.from({ length: seconds * hz + 1 }, (_, i) => cue(clip, i / hz, side))
 const spatial = ['x', 'y', 'z', 'u', 'v']
 
-test('the interactive alternate roll loops the two hand tracks of no. 31', () => {
+test('no. 31 alternates the loaded side and stays seated across loop boundaries', () => {
   const clip=clips[30]
   assert.equal(clip.title,'交错环揉')
   assert.equal(clip.tool,'hold')
-  for(let i=0;i<seconds*hz*2;i++) {
-    const time=i/hz
-    const left=rollCue(time,'L'), right=rollCue(time,'R')
-    assert.deepEqual(left,cue(clip,time%seconds,'L'))
-    assert.deepEqual(right,cue(clip,time%seconds,'R'))
-    close(left.y,-right.y)
-    close(left.x,right.x)
+  for (const side of sides) {
+    for (let i=0;i<=seconds*hz*3;i++) {
+      const time=i/hz, q=rollCue(time,side)
+      if(time<=seconds-.45) assert.deepEqual(q,cue(clip,time,side))
+      if(time<.5) continue
+      assert.ok(q.hover===0 && q.p>.55 && q.grip>.29)
+      const prev=rollCue(time-1/hz,side)
+      assert.ok(Math.hypot(q.x-prev.x,q.y-prev.y,q.z-prev.z)<.002)
+      assert.ok(Math.abs(q.bank-prev.bank)<.008)
+      const next=rollCue(time+seconds/2,side)
+      for(const k of ['x','y','z','p','grip','bank']) close(q[k],next[k])
+    }
+  }
+  for (const [time,leading,following] of [[.5,'L','R'],[1.3,'R','L']]) {
+    const a=rollCue(time,leading), b=rollCue(time,following)
+    assert.ok(a.y>b.y+.025 && a.p>b.p+.25 && a.grip>b.grip+.25)
   }
 })
 
@@ -195,9 +204,14 @@ test('pinch and palm rolls differ in contact tool, lateral reach and direction',
     const left=frames(clip,'L'), right=frames(clip,'R')
     assert.ok(left.some(q=>q.grip>.75 && q.p>.75))
     assert.ok(left.some(q=>q.y<-.01) && left.some(q=>q.y>.01))
-    for (const [i,q] of left.entries()) close(q.x,clip===pinch?-right[i].x:right[i].x)
+    if (clip===pinch) {
+      for (const [i,q] of left.entries()) close(q.x,-right[i].x)
+    } else {
+      assert.ok(left.some((q,i)=>Math.abs(q.x-right[i].x)>.008))
+      assert.ok(left.some(q=>q.bank>.1) && left.some(q=>q.bank<-.1))
+    }
     const width=Math.max(...left.map(q=>Math.abs(q.x)))
-    assert.ok(clip===pinch?width<.015:width>.025)
+    assert.ok(clip===pinch?width<.015:width>.018 && width<.024)
   }
 })
 

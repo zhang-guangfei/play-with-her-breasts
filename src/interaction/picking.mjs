@@ -301,7 +301,8 @@ export function createPicker(model, canvas, camera) {
     const p=model.bones.get('cf_j_bust03_'+side).getWorldPosition(new Vector3())
     if (action==='palmRoll') {
       // Offset both anchor points independently of the spring excursion.
-      const outside=p.clone().addScaledVector(axes().right,side==='L'?.012:-.012)
+      const {right,up}=axes()
+      const outside=p.clone().addScaledVector(right,side==='L' ? .005 : -.005).addScaledVector(up,-.014)
       return front(outside,side)??front(p,side)
     }
     if (fromBelow(action)) {

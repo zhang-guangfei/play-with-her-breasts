@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { clips, cue, seconds } from '../src/interaction/score.mjs'
-import { createSequence } from '../src/interaction/sequence.mjs'
+import { createSequence, rollCue } from '../src/interaction/sequence.mjs'
 
 const hz = 90, duration = seconds * hz
 
@@ -29,7 +29,7 @@ function player(id) {
   }
 }
 
-for (const id of ['lift', 'gather', 'palmRoll']) {
+for (const id of ['lift', 'gather']) {
   test(id + ' repeats on the exact fixed-step boundary until stopped', () => {
     const { sequence, advance, events } = player(id)
     const clip = clips.find(c => c.id === id)
@@ -52,6 +52,19 @@ for (const id of ['lift', 'gather', 'palmRoll']) {
     assert.equal(events.length, 4)
   })
 }
+
+test('repeating palm rolls retain their original contact anchors until stopped',()=>{
+  const { sequence, advance, events } = player('palmRoll')
+  sequence.start(false,true)
+  for(let i=1;i<=duration*3;i++) {
+    advance(1)
+    assert.equal(sequence.loop,'palmRoll')
+    assert.deepEqual(sequence.sample('R'),rollCue(i/hz,'R'))
+  }
+  assert.deepEqual(events,['palmRoll'])
+  sequence.stop()
+  assert.equal(sequence.sample('R'),null)
+})
 
 test('skipping from a shortcut clears repeat and plays the next clip once', () => {
   const { sequence, advance, events } = player('lift')

@@ -12,21 +12,32 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
   const hands=$('quickHands')
   const offset=$('offsetSwitch')
   const clothing=document.querySelector('.view-options')
-  const views=document.querySelector('.tools')
+  const picker=$('viewPicker')
+  const viewSwitch=$('viewSwitch')
+  const views=$('viewOptions')
+  const caption=$('routineNow')
   const pressure=$('strength')
+  const quickPressure=$('quickStrength')
   const toggle=$('pressureSwitch')
   const rail=$('pressureRail')
-  const viewTitles=new Map([...document.querySelectorAll('#clothes button,.tools [data-view]')].map(b=>[b,b.title]))
+  const viewTitles=new Map([...views.querySelectorAll('[data-view]')].map(b=>[b,b.title]))
   let handMode='two'
   const gauge=$('quickActions')
+  const pressurePanels=[gauge,pressure.closest('.strength')]
   const [medium,heavy]=pressureThresholds
-  gauge.style.setProperty('--medium',medium*100+'%')
-  gauge.style.setProperty('--heavy',heavy*100+'%')
+  for (const panel of pressurePanels) {
+    panel.style.setProperty('--medium',medium*100+'%')
+    panel.style.setProperty('--heavy',heavy*100+'%')
+  }
+  quickPressure.oninput=()=>driver.setPressure(+quickPressure.value/100)
   function syncPressure() {
     const tier=pressureTier(driver.pressure)
-    gauge.dataset.tier=tier
+    for (const panel of pressurePanels) panel.dataset.tier=tier
     toggle.style.setProperty('--needle',(driver.pressure-.5)*220+'deg')
-    pressure.setAttribute('aria-valuetext',pressure.value+'% · '+voiceTiers[tier])
+    quickPressure.value=pressure.value
+    const description=pressure.value+'% · '+voiceTiers[tier]
+    pressure.setAttribute('aria-valuetext',description)
+    quickPressure.setAttribute('aria-valuetext',description)
   }
   toggle.onclick=()=>{
     rail.hidden=!rail.hidden
@@ -46,7 +57,36 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
   }
   advanced.onclick=()=>expand(!document.body.classList.contains('advanced'))
   advanced.disabled=false
+  function closeViews() {
+    viewSwitch.setAttribute('aria-expanded','false')
+  }
+  function syncView(view) {
+    $('viewIcon').innerHTML=icon($(view).dataset.icon)
+    viewSwitch.setAttribute('aria-label','视角 · '+$(view).getAttribute('aria-label'))
+    if (phone.matches && views.contains(document.activeElement)) viewSwitch.focus({preventScroll:true})
+    closeViews()
+  }
+  viewSwitch.onclick=()=>{
+    const open=viewSwitch.getAttribute('aria-expanded')!=='true'
+    viewSwitch.setAttribute('aria-expanded',String(open))
+    if (open) views.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+  }
+  function dismiss(e) {
+    if (viewSwitch.getAttribute('aria-expanded')!=='true' || picker.contains(e.target)) return
+    closeViews()
+    // A tap on the scene to close the menu should not also start a stroke.
+    if (e.type==='pointerdown' && e.target===$('scene')) e.stopPropagation()
+  }
+  picker.addEventListener('keydown',e=>{
+    if (e.key==='Escape' && viewSwitch.getAttribute('aria-expanded')==='true') {
+      closeViews()
+      viewSwitch.focus({preventScroll:true})
+    }
+  })
+  document.addEventListener('pointerdown',dismiss,true)
+  document.addEventListener('focusin',dismiss)
   function layout() {
+    closeViews()
     document.body.classList.toggle('compact',phone.matches)
     $('home').innerHTML=icon(phone.matches?'upper':'home')
     document.querySelector('[data-mode=manual]').textContent=phone.matches?'魔手':'双手预览'
@@ -58,17 +98,14 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
     // Move live controls instead of duplicating their state and handlers.
     if (phone.matches) {
       $('dock').prepend($('inspectTools'))
-      advanced.before(clothing,views)
-      rail.append(pressure)
-      pressure.setAttribute('aria-label','力度')
+      picker.append(views)
+      $('brand').append(caption)
       $('monitor').append($('contacts'))
     } else {
-      $('caption').after(clothing)
+      clothing.after(caption)
       views.append($('inspectTools'))
       $('feedback').before(views)
-      $('strengthVal').before(pressure)
-      pressure.removeAttribute('aria-label')
-      $('routineNow').after($('contacts'))
+      caption.after($('contacts'))
     }
     syncPressure()
     driver.setHandMode(phone.matches ? handMode : null)
@@ -92,7 +129,8 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
     handMode=handMode==='one'?'two':'one'
     showHands()
     driver.setHandMode(handMode)
-    if (active()!=='manual') selectMode('manual')
+    const selected=active()
+    if (selected!=='idle' && selected!=='manual') selectMode('idle')
     if (!isPlaying()) play(true)
   }
   function active() {
@@ -102,6 +140,7 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
   }
   function sync() {
     const selected=active()
+    caption.classList.toggle('playlist',driver.continuous)
     hands.classList.toggle('active',selected==='manual' && isPlaying())
     for (const button of actions) {
       button.setAttribute('aria-pressed',String(selected===button.dataset.quick && isPlaying()))
@@ -126,9 +165,13 @@ export function createMobileControls({driver, selectMode, currentMode, play, isP
   }
   for (const button of actions) button.onclick=()=>activate(button)
   return {
-    sync, syncPressure,
+    sync, syncPressure, syncView, closeViews,
     get compact() { return phone.matches },
     get showDetails() { return !phone.matches || document.body.classList.contains('advanced') },
-    dispose() { phone.removeEventListener('change',changeLayout) },
+    dispose() {
+      phone.removeEventListener('change',changeLayout)
+      document.removeEventListener('pointerdown',dismiss,true)
+      document.removeEventListener('focusin',dismiss)
+    },
   }
 }

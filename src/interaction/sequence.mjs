@@ -1,8 +1,7 @@
-import {clips, cue, seconds} from './score.mjs'
+import {clips, cue, seconds, palmRoll} from './score.mjs'
 
 // The shortcut and no. 31 share the exact same load and motion tracks.
-const palmRoll=clips.find(c=>c.id==='palmRoll')
-export const rollCue=(elapsed,side)=>cue(palmRoll,elapsed%seconds,side)
+export const rollCue=(elapsed,side)=>palmRoll(elapsed,side,true)
 
 // Use the same time base as the physics step. Rendering and the browser's
 // wall clock never advance a clip, so pause, frame-step and slow motion agree.
@@ -68,6 +67,13 @@ export function createSequence({select, button, playAll, caption, begin, end, ch
   function advance(hz) {
     if (!clip) return
     tick++
+    // Keep the original skin anchors, grip and friction through every turn.
+    // Only the progress indicator wraps for a continuous roll.
+    if (repeating && clip.id==='palmRoll') {
+      time=tick/hz
+      bar.style.width=(time%seconds*100/seconds).toFixed(1)+'%'
+      return
+    }
     if (repeating && tick>=hz*seconds) {
       tick=time=0
       enter()
@@ -86,5 +92,8 @@ export function createSequence({select, button, playAll, caption, begin, end, ch
   return {start, stop, advance, skip, get action(){return clip?.id}, get running(){return !!clip}, get continuous(){return !!clip && list===clips},
     rebind() { if (clip) begin(clip) },
     get loop(){return repeating ? clip?.id : null},
-    sample(side){return clip ? cue(clip,time,side) : null}}
+    sample(side){
+      if (!clip) return null
+      return repeating && clip.id==='palmRoll' ? rollCue(time,side) : cue(clip,time,side)
+    }}
 }

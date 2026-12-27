@@ -11,8 +11,15 @@
 <body>
 <header>
   <span id="logo" aria-hidden="true"><!--logo--></span>
-  <h1>玩奶子吧</h1>
+  <div id="brand"><h1>玩奶子吧</h1></div>
   <span class="grow"></span><span id="fps"></span>
+  <button id="clothingSwitch" aria-label="穿衣"></button>
+  <div id="viewPicker">
+   <button id="viewSwitch" aria-label="视角" aria-expanded="false" aria-controls="viewOptions">
+    <span id="viewIcon"></span>
+    <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+   </button>
+  </div>
   <button id="advanced" data-icon="sliders" aria-controls="dock panels" aria-label="高级" aria-expanded="false" disabled></button>
   <button id="sound" aria-label="静音" aria-pressed="true" title="静音" disabled></button>
   <button id="focusMode" data-icon="expand" aria-label="专注模式" aria-pressed="false" title="进入专注模式 · 隐藏面板，按 Esc 退出" disabled></button>
@@ -29,7 +36,7 @@
     </div>
 
    </div>
-   <div id="routineNow" hidden><b></b><span></span><i></i></div>
+   <div id="routineNow" hidden><b aria-live="polite"></b><span></span><i></i></div>
    <div id="contacts" hidden>
     <div id="contactDetails" hidden>
      <div class="row"><span id="depthLabel">接触深度</span><small>mm</small></div><div id="depths"></div>
@@ -39,14 +46,14 @@
     <div id="key" hidden>0 <i></i> 20 mm</div>
     <div id="heatHint" hidden>按住蓝色区域施力</div>
    </div>
-   <div class="tools">
+   <div class="tools" id="viewOptions" role="group" aria-label="选择视角">
     <button id="home" data-icon="upper" title="上半身" aria-label="上半身"></button>
     <button id="full" data-icon="full" title="全身 · 可触摸" aria-label="全身"></button>
     <button id="portrait" data-icon="portrait" title="表情特写" aria-label="表情特写"></button>
     <button id="focus" data-icon="focus" title="胸部特写" aria-label="胸部特写"></button>
     <div id="inspectTools">
      <i></i>
-     <button id="offsetSwitch" data-icon="offset" aria-label="触点向左上偏移" aria-pressed="true"></button>
+     <button id="offsetSwitch" data-icon="offset" aria-label="触点向上偏移" aria-pressed="true"></button>
      <button id="track" data-icon="trace" title="显示四个关节与运动轨迹" aria-label="显示关节与轨迹" aria-pressed="false"></button>
      <button id="wire" data-icon="mesh" title="显示当前网格线框" aria-label="显示线框" aria-pressed="false"></button>
      <button id="heatmap" data-icon="heat" aria-label="网格位移热图" title="网格位移热图（H）· 蓝色为可受力区，按住查看位移" aria-pressed="false"></button>
@@ -56,16 +63,17 @@
    <div id="hints"><span data-icon="mouse"><em id="dragHint"></em></span><span>空白处右拖平移</span><span id="wheelHint">滚轮缩放 · 按住操作时调力度</span></div>
   </div>
   <section id="quickControls" aria-label="快捷操作">
-   <div id="quickActions" role="group" aria-label="快捷动作">
-    <button id="quickHands" aria-label="双手" aria-pressed="true"></button>
-    <button id="pressureSwitch" aria-label="力度" aria-controls="pressureRail" aria-expanded="false">
+   <div id="quickActions" class="adjusting" role="group" aria-label="快捷动作">
+    <button id="pressureSwitch" aria-label="力度" aria-controls="pressureRail" aria-expanded="true">
      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3.5 19a10 10 0 1 1 17 0M4 9l2 1M12 4v2m8 3-2 1"/>
       <circle cx="12" cy="15" r="1.5"/><path d="M12 13.5V8.4"/>
      </svg>
     </button>
-    <div id="pressureRail" hidden>
+    <button id="quickHands" aria-label="双手" aria-pressed="true"></button>
+    <div id="pressureRail" class="pressureTrack">
      <div class="bands" aria-hidden="true"></div>
+     <input type="range" id="quickStrength" aria-label="快捷力度" min="0" max="100" value="35" step="1">
     </div>
     <button data-quick="jump" data-icon="jump" aria-label="轻跳"></button>
     <button data-quick="both" data-icon="pair" aria-label="自揉"></button>
@@ -92,7 +100,11 @@
     </div>
     <div class="control strength">
      <label for="strength" title="调节按压深度和外力大小，操作中滚轮每格调整 5%">力度</label>
-     <input type="range" id="strength" min="0" max="100" value="65" step="1"><output id="strengthVal" for="strength">65%</output>
+     <div class="pressureTrack">
+      <div class="bands" aria-hidden="true"></div>
+      <input type="range" id="strength" min="0" max="100" value="65" step="1">
+     </div>
+     <output id="strengthVal" for="strength">65%</output>
      <button id="contactLock" type="button" aria-pressed="false" title="按住时只沿表面移动，越界保留上一个受力点。滚轮调力度，松键放手">防脱手</button>
     </div>
     <div class="control"><label for="friction" title="按手势独立保存，0 为完全滑动。轻压容易滑动，重压带动表面">摩擦倍率</label><input id="friction" type="range" min="0" max="2" step=".05" value="1"><output id="frictionVal" for="friction">1.00</output></div>

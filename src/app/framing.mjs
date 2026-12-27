@@ -1,8 +1,8 @@
 // Mobile frame limits in metres at z=0. Keep the lower edge anchored
 // when a narrow viewport needs extra height to fit the full width.
 const torsoViews = {
-  home:  { bottom:1.000, top:1.670, fov:17.18 },
-  focus: { bottom:.992,  top:1.384, fov:13.93 },
+  home:  { bottom:1.020, top:1.690, fov:17.18 },
+  focus: { bottom:1.012, top:1.404, fov:13.93 },
 }
 
 // The default clothed mesh spans 232 mm at the focus plane. Allow room for

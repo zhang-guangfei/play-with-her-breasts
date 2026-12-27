@@ -12,7 +12,7 @@ import { fieldOfView, torsoFrame, waistCut } from './framing.mjs'
 
 const $ = id => document.getElementById(id)
 const paths = {
-  offset:'M4 11V4h7M4 4l8 8m9 5a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  offset:'M7 8l5-5 5 5M12 3v9m0 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8',
   hand:'M7 12V6a1.6 1.6 0 0 1 3.2 0v4-6a1.6 1.6 0 0 1 3.2 0v6-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-7 7c-3 0-5-1.3-7-4.5L3.3 12A1.7 1.7 0 0 1 6 10Z',
   shirt:'M8 3a4 4 0 0 0 8 0l6 3-2 5-3-1v11H7V10l-3 1-2-5Z',
   body:'M9 3c0 2-.6 2.8-3 3.5-2 .6-3 2-3 5M15 3c0 2 .6 2.8 3 3.5 2 .6 3 2 3 5M6 10c2 4 2 7 0 11h12c-2-4-2-7 0-11M12 17v.5',
@@ -140,16 +140,17 @@ async function start(bytes) {
       orbit.target.set(0,.83,0)
       camera.position.set(.16,.86,4.15)
     } else if (close) {
-      orbit.target.set(0,1.25,.06)
-      camera.position.set(.1582,1.2774,.9193)
+      orbit.target.set(0,1.27,.06)
+      camera.position.set(.1582,1.2974,.9193)
     } else {
-      orbit.target.set(0,1.365,0)
-      camera.position.set(.2475,1.3547,1.4675)
+      orbit.target.set(0,1.385,0)
+      camera.position.set(.2475,1.3747,1.4675)
     }
     orbit.update()
     $('captionTitle').textContent = ({focus:'胸部特写',home:'上半身',portrait:'表情特写',full:'全身'})[view]
     studio?.view(view)
     for (const el of document.querySelectorAll('.tools [data-view]')) el.setAttribute('aria-pressed',String(el.id===view))
+    mobile?.syncView(view)
     invalidate()
   }
   new ResizeObserver(size).observe($('scene'))
@@ -159,6 +160,7 @@ async function start(bytes) {
   let focused=false
   function setFocusMode(on) {
     focused=on
+    mobile?.closeViews()
     document.body.classList.toggle('focus-mode',on)
     focusMode.setAttribute('aria-pressed',String(on))
     focusMode.title=on?'退出专注模式（Esc）':focusHint
@@ -355,6 +357,8 @@ async function start(bytes) {
     }
     $('dressed').setAttribute('aria-pressed',String(model.clothed))
     $('bare').setAttribute('aria-pressed',String(!model.clothed))
+    $('clothingSwitch').setAttribute('aria-label',model.clothed?'脱衣':'穿衣')
+    $('clothingSwitch').innerHTML=icon(model.clothed?'body':'shirt')
   }
   for (const {key,label,min,max,step,proxy,code} of SHAPE_FIELDS) {
     const group=['body11','body12','body13','body-4'].includes(key) ? 'shapeDetail' : 'shapeMain'
@@ -379,6 +383,7 @@ async function start(bytes) {
   for (const id of ['dressed','bare']) $(id).onclick=()=>{
     if (model.clothed!==(id==='dressed')) reset(false,()=>model.setClothed(id==='dressed'))
   }
+  $('clothingSwitch').onclick=() => $(model.clothed?'bare':'dressed').click()
   $('reset').onclick = () => {
     if (!$('touchPane').hidden) {
       touch.reset()
@@ -407,8 +412,9 @@ async function start(bytes) {
   fill($('amplitude'))
   mobile=createMobileControls({driver,selectMode,currentMode:()=>mode,play,isPlaying:()=>playing,invalidate,report,icon,
     reframe:()=>frame(currentView)})
+  if (mobile.compact) driver.setPressure(.35)
   frame('focus')
-  selectMode(mobile.compact?'manual':'idle')
+  selectMode('idle')
   play(true)
   function render(now) {
     if (!dirty && !playing) return

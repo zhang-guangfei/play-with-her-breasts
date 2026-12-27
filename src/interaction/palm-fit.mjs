@@ -185,7 +185,7 @@ function fitThumb(hand,shell,frame,dt,reset,afterLoad) {
 }
 
 export function wrapPalm(hand,root,mode,position,normal,pressure,shell,
-    {grip=0,spread=.8,dt=1/90,hover=0,stroke,lateral=false,overhang=0}={}) {
+    {grip=0,spread=.8,dt=1/90,hover=0,stroke,lateral=false,overhang=0,bank=0}={}) {
   const {joints,sign,axes,pivots}=hand
   const state=hand.wrapState??=prepare(hand)
   const {frame,point,angles}=state
@@ -253,6 +253,8 @@ export function wrapPalm(hand,root,mode,position,normal,pressure,shell,
   }
   const center=state.center,close=state.close
   const {rotation,arc,wrist}=palmFrame(shell,center,n,sign,close,Math.abs(yaw)/1.32,grasp)
+  // Roll around the palm normal before fitting the fingers to the surface.
+  if (bank) rotation.multiply(new Quaternion().setFromAxisAngle(up,bank))
   state.wrist=reset?wrist:step(state.wrist,wrist,dt,3)
   state.flexWrist(state.wrist)
   if(reset) {

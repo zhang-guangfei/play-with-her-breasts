@@ -1,6 +1,6 @@
 /* Narrow screens share the actual controls, camera and scene with desktop. */
 #inspectTools {display:contents}
-#advanced,#quickControls,#offsetSwitch,#clothes svg {display:none}
+#advanced,#quickControls,#offsetSwitch,#clothes svg,#clothingSwitch,#viewPicker {display:none}
 .compact:not(.focus-mode) {
   --edge:clamp(6px,2vw,12px);--accent:#713fbe;--violet:linear-gradient(145deg,#995fe6,#6534bc);
   --side-left:max(var(--edge),env(safe-area-inset-left));
@@ -9,44 +9,53 @@
   height:100dvh;overflow:hidden;background:#f3f3f8;
 }
 
-/* Two clothing choices, four views and three utilities always share one row. */
+/* The current clip uses the space under the title without resizing the stage. */
 .compact:not(.focus-mode) header {
-  display:grid;grid-template-columns:repeat(9,minmax(0,48px));
-  justify-content:center;align-items:center;gap:clamp(2px,.65vw,6px);
+  --tool:clamp(32px,10.5vw,42px);
+  display:grid;grid-template-columns:auto minmax(0,1fr) var(--tool) calc(var(--tool) + 10px) repeat(3,var(--tool));
+  align-items:center;gap:clamp(3px,1.25vw,8px);position:relative;z-index:3;
   height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
   padding-inline:var(--side-left) var(--side-right);
 }
-.compact header :is(#fps,.grow),.compact #caption,.compact #hints,.compact #inspectTools i {display:none}
-@media (max-width:619px) {
-  .compact header :is(#logo,h1) {display:none}
+.compact header :is(#fps,.grow),.compact #caption,.compact #hints,.compact #inspectTools i,.compact .view-options {display:none}
+.compact header #logo {width:clamp(26px,8vw,34px);margin:0}
+.compact #brand {min-width:0;line-height:1.25}
+.compact #brand h1 {white-space:nowrap;font-size:clamp(13px,4vw,16px);letter-spacing:0}
+.compact #brand #routineNow {
+  position:static;transform:none;max-width:100%;margin-top:2px;padding:0;
+  font-size:clamp(10px,2.85vw,12px);background:none;border-radius:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;text-overflow:ellipsis;
 }
-@media (min-width:620px) {
-  .compact:not(.focus-mode) header {grid-template-columns:auto minmax(0,1fr) repeat(9,minmax(0,48px))}
-  .compact header #logo {width:28px;margin:0 4px}
-  .compact header h1 {white-space:nowrap;font-size:15px}
+.compact #brand #routineNow b {color:var(--accent);font-weight:550;font-variant-numeric:tabular-nums}
+.compact #brand #routineNow :is(i,span),.compact:not(.advanced) #routineNow:not(.playlist) {display:none}
+.compact:not(.focus-mode) :is(#clothingSwitch,#viewPicker,#viewSwitch,#advanced,#sound,#focusMode) {
+  display:flex;justify-content:center;align-items:center;min-width:0;width:100%;height:40px;padding:0;border-radius:14px;
 }
-.compact header .view-options,.compact header .tools {
-  position:static;flex-direction:row;width:100%;max-height:none;min-width:0;
+.compact header :is(#clothingSwitch,#viewSwitch,#advanced) {border:0;background:#eee9f8;color:#6234a3}
+.compact header :is(#viewSwitch,#advanced)[aria-expanded=true] {background:var(--accent);color:white}
+.compact header #clothingSwitch .icon,.compact #viewIcon .icon {margin:0;width:21px;height:21px}
+#viewPicker {position:relative}
+#viewSwitch {gap:1px}
+#viewIcon {display:flex}
+#viewSwitch .chevron {margin:0;width:12px;height:12px;stroke-width:2.5}
+#viewSwitch[aria-expanded=true] .chevron {transform:rotate(180deg)}
+#viewSwitch[aria-expanded=false]+.tools {display:none}
+#viewPicker .tools {
+  top:calc(100% + 8px);right:0;max-height:calc(100dvh - 74px - env(safe-area-inset-top));
+  width:152px;overflow:auto;gap:2px;padding:5px;border-radius:17px;
+  background:#fffffff2;box-shadow:0 10px 32px #24174724,0 1px 4px #2417470d;
 }
-.compact header .view-options {grid-column:span 2}
-.compact header .tools {grid-column:span 4}
-.compact header #clothes,.compact header .tools {
-  background:#eeeff5;border:0;border-radius:14px;width:100%;padding:2px;gap:0;
-  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;
+#viewPicker .tools button {
+  display:flex;justify-content:flex-start;flex:none;gap:10px;width:100%;height:42px;
+  padding:0 12px;font-size:14px;color:#38334a;border:0;border-radius:12px;
 }
-.compact header #clothes span {display:none}
-.compact header #clothes svg,.compact header .tools svg {display:block;margin:0;width:20px;height:20px}
-.compact header #clothes button,.compact header .tools button {
-  flex:1 1 0;min-width:0;width:auto;height:40px;padding:0;border-radius:12px;
+#viewPicker .tools button .icon {margin:0;width:19px;height:19px}
+#viewPicker .tools button::before {content:attr(aria-label);order:1}
+#viewPicker .tools button[aria-pressed=true] {background:#f0eafa;color:#6632b7}
+#viewPicker .tools button[aria-pressed=true]::after {
+  content:"";order:2;margin-left:auto;width:5px;height:10px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);
 }
-.compact header #clothes button[aria-pressed=true],.compact header .tools button[aria-pressed=true] {
-  background:white;color:#6934af;box-shadow:0 1px 3px #2a164321,0 0 0 .5px #1329530d;
-}
-.compact:not(.focus-mode) :is(#advanced,#sound,#focusMode) {
-  justify-self:center;display:flex;padding:0;width:100%;max-width:40px;min-width:0;height:40px;border-radius:16px;
-}
-.compact:not(.focus-mode) #advanced {border:0;background:#eee9f8;color:#6234a3}
-.compact:not(.focus-mode) #advanced[aria-expanded=true] {background:var(--accent);color:white}
 
 /* Reserve no space for controls inside the scene. */
 .compact:not(.focus-mode) main {
@@ -58,13 +67,16 @@
 }
 .compact:not(.focus-mode) #stage {height:auto;min-height:0;max-height:none}
 .compact :is(#scene,#overlay) {inset:0}
-.compact:not(.advanced) :is(#dock,#panels,#overlay,#contacts,#routineNow) {display:none}
+.compact:not(.advanced) :is(#dock,#panels,#overlay,#contacts) {display:none}
 .compact #feedback {top:auto;bottom:10px;max-width:76%;white-space:normal;text-align:center;color:#6338a5;z-index:2}
 
 /* Keep both switches fixed while the range replaces the six action cells. */
 .compact:not(.focus-mode) #quickControls {display:block;padding:8px;background:#fff}
+#quickActions,.strength {
+  --low:#139776;--mid:#2979dc;--high:#d97913;--max:#dc385f;--tone:var(--low);
+  --thumb:24px;--rail-pad:6px;
+}
 #quickActions {
-  --low:#139776;--mid:#2979dc;--high:#d97913;--max:#dc385f;--tone:var(--low);--thumb:24px;
   display:grid;position:relative;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;
   grid-template-rows:clamp(44px,5.9dvh,54px);max-width:590px;margin:auto;
 }
@@ -79,19 +91,21 @@
 #quickActions #quickHands.active,#quickActions [data-quick][aria-pressed=true],.compact #inspectTools button[aria-pressed=true] {
   color:#fff;background:var(--violet);box-shadow:0 3px 8px #6430ab29;
 }
-#quickActions[data-tier="1"] {--tone:var(--mid)}
-#quickActions[data-tier="2"] {--tone:var(--high)}
-#quickActions[data-tier="3"] {--tone:var(--max)}
+:is(#quickActions,.strength)[data-tier="1"] {--tone:var(--mid)}
+:is(#quickActions,.strength)[data-tier="2"] {--tone:var(--high)}
+:is(#quickActions,.strength)[data-tier="3"] {--tone:var(--max)}
 #quickActions #pressureSwitch {color:var(--tone)}
 #pressureSwitch path:last-child {transform-origin:12px 15px;transform:rotate(var(--needle))}
 #quickActions #pressureSwitch[aria-expanded=true] {color:#fff;background:var(--tone)}
 #quickActions.adjusting [data-quick] {visibility:hidden;pointer-events:none}
+.pressureTrack {position:relative;min-width:0;height:34px;touch-action:none;user-select:none}
+body:not(.compact) .strength .pressureTrack {height:24px;--thumb:18px;--rail-pad:0px}
 #pressureRail {
-  position:absolute;grid-column:3/-1;grid-row:1;inset:0;
-  border-radius:14px;background:#f4f3f8;touch-action:none;user-select:none;
+  position:absolute;grid-column:3/-1;grid-row:1;inset:0;height:auto;
+  border-radius:14px;background:#f4f3f8;
 }
 .bands {
-  position:absolute;inset:50% calc(var(--thumb)/2 + 6px) auto;height:8px;
+  position:absolute;inset:50% calc(var(--thumb)/2 + var(--rail-pad)) auto;height:8px;
   transform:translateY(-50%);border-radius:8px;
   background:linear-gradient(to right,var(--low) calc(var(--medium) - 1px),#fff calc(var(--medium) - 1px) calc(var(--medium) + 1px),
     var(--mid) calc(var(--medium) + 1px) calc(var(--heavy) - 1px),#fff calc(var(--heavy) - 1px) calc(var(--heavy) + 1px),
@@ -101,19 +115,19 @@
   content:"";position:absolute;top:-3px;right:-7px;width:10px;height:10px;
   border:2px solid white;border-radius:50%;background:var(--max);
 }
-#pressureRail #strength {
-  position:absolute;inset:0 6px;height:100%;width:calc(100% - 12px);
+.pressureTrack input[type=range] {
+  position:absolute;inset:0 var(--rail-pad);height:100%;width:calc(100% - 2 * var(--rail-pad));
   background:transparent;touch-action:none;cursor:ew-resize;border:0;padding:0;
 }
-#pressureRail #strength::-webkit-slider-thumb {
+.pressureTrack input[type=range]::-webkit-slider-thumb {
   width:var(--thumb);height:var(--thumb);background:var(--tone);border:4px solid #fff;
   box-shadow:0 1px 5px #210c4340,0 0 0 1px #251f3d19;
 }
-#pressureRail #strength::-moz-range-thumb {
+.pressureTrack input[type=range]::-moz-range-thumb {
   width:var(--thumb);height:var(--thumb);background:var(--tone);border:4px solid #fff;
   box-sizing:border-box;box-shadow:0 1px 5px #210c4340;
 }
-#pressureRail #strength::-moz-range-track {background:transparent}
+.pressureTrack input[type=range]::-moz-range-track {background:transparent}
 
 /* Advanced panels expand below the live surface, leaving the top bar fixed. */
 .compact.advanced:not(.focus-mode) #workspace {height:auto;grid-template-rows:clamp(270px,45dvh,510px) auto auto}
@@ -121,17 +135,18 @@
 .compact #inspectTools #offsetSwitch {display:flex}
 .compact #inspectTools .icon {width:20px;height:20px;margin:0}
 .compact.advanced #contacts {position:static;width:100%;margin-top:10px;box-shadow:none;background:#f6f8fc}
-.compact.advanced #routineNow {top:auto;bottom:6px;left:var(--edge);transform:none}
 .compact.advanced #feedback {top:8px;bottom:auto}
-.compact #routineNow span {display:none}
 .compact #dock {border-top:1px solid var(--line)}
-.compact #handTools {grid-template-columns:auto minmax(0,1fr);row-gap:6px}
+.compact #handTools {grid-template-columns:minmax(0,1fr);row-gap:6px}
 .compact #handTools .label {display:none}
 .compact #handTools #handModes {grid-column:1/-1}
 .compact #handTools .control {grid-column:auto}
-.compact #handTools .strength {display:block}
-.compact #handTools .strength :is(label,output) {display:none}
+.compact #handTools .strength {grid-template-columns:auto minmax(0,1fr) auto}
+.compact #handTools .strength output {display:none}
 .compact #contactLock {height:34px;padding-inline:12px}
+@media (min-width:600px) {
+  .compact #handTools {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+}
 .compact #panels {margin-top:var(--edge)}
 .compact #panels section {min-width:0}
 @media (min-width:831px) {
@@ -147,12 +162,16 @@
   #quickActions {gap:2px}
   #quickActions .icon {width:20px;height:20px}
   #quickHands[aria-pressed=true] .icon {width:16px}
-  .compact.advanced #routineNow {font-size:11px;padding-inline:6px}
+  .compact:not(.focus-mode) header {gap:3px}
+}
+@media (max-width:309px) {
+  .compact:not(.focus-mode) header {--tool:29px;gap:2px}
+  .compact header #logo {width:24px}
 }
 @media (max-height:540px) and (orientation:landscape) {
   .compact:not(.focus-mode) {--edge:4px}
   .compact:not(.focus-mode) header {height:calc(44px + env(safe-area-inset-top))}
   .compact:not(.focus-mode) #quickControls {padding:4px 8px}
   .compact.advanced:not(.focus-mode) #workspace {grid-template-rows:max(185px,58dvh) auto auto}
-  .compact header #clothes button,.compact header .tools button {height:36px}
+  .compact:not(.focus-mode) header :is(#clothingSwitch,#viewPicker,#viewSwitch,#advanced,#sound,#focusMode) {height:36px}
 }

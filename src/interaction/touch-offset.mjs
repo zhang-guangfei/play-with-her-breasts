@@ -1,17 +1,12 @@
-// Estimate the palm-to-wrist distance in CSS pixels at the current zoom.
-// Capture one mapping per gesture so switching modes cannot jerk a held hand.
+// About half the visible length of the curled hand, from the point of
+// contact down to the heel. Freeze the projection for the entire stroke.
 export function wristOffset(rect, distance, fov) {
   const scale=rect.height/(2*Math.tan(fov*Math.PI/360)*distance)
-  const x=Math.min(rect.width*.18,82,Math.max(28,.038*scale))
-  const y=Math.min(rect.height*.23,96,Math.max(38,.046*scale))
-  // Keep the whole surface reachable. Taper to zero near both edges without
-  // clamping several finger positions onto the same point.
-  function shift(value,origin,span,amount) {
-    const p=value-origin
-    return value-Math.max(0,Math.min(amount,p*.55,(span-p)*1.5))
+  const offset=Math.min(rect.height*.23,.055*scale)
+  return ({clientX,clientY})=>{
+    // Taper only at the top and bottom. X is always the raw finger position.
+    const y=clientY-rect.top
+    const shift=Math.max(0,Math.min(offset,y*.55,(rect.height-y)*1.5))
+    return {clientX,clientY:clientY-shift}
   }
-  return ({clientX,clientY})=>({
-    clientX:shift(clientX,rect.left,rect.width,x),
-    clientY:shift(clientY,rect.top,rect.height,y),
-  })
 }
