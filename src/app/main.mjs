@@ -80,7 +80,7 @@ async function start(bytes) {
   model.setClothed(false)
   scene.add(model.root)
   let studio, mobile, currentView='focus', torso=null
-  const clip = new THREE.Plane(new THREE.Vector3(0,1,0),-1.035)
+  const clip = new THREE.Plane(new THREE.Vector3(0,1,0))
   renderer.clippingPlanes = [clip]
   function updateCut() {
     model.cutY=waistCut(currentView,mobile?.compact,model.root.position.y)
@@ -130,7 +130,6 @@ async function start(bytes) {
     size()
     const close = view==='focus'
     updateCut()
-    orbit.target.set(0,close ? 1.26 : 1.375,close ? .06 : 0)
     if (torso) {
       orbit.target.set(0,torso.center,0)
       camera.position.set(0,torso.center,torso.distance)
@@ -140,9 +139,13 @@ async function start(bytes) {
     } else if (model.fullBody) {
       orbit.target.set(0,.83,0)
       camera.position.set(.16,.86,4.15)
+    } else if (close) {
+      orbit.target.set(0,1.25,.06)
+      camera.position.set(.1582,1.2774,.9193)
+    } else {
+      orbit.target.set(0,1.365,0)
+      camera.position.set(.2475,1.3547,1.4675)
     }
-    else if (close) camera.position.set(.15,1.286,.875)
-    else camera.position.set(.24,1.365,1.423)
     orbit.update()
     $('captionTitle').textContent = ({focus:'胸部特写',home:'上半身',portrait:'表情特写',full:'全身'})[view]
     studio?.view(view)

@@ -1,8 +1,8 @@
-// Keep vertical landmarks in frame independently of screen aspect.
-// Leave enough room below the navel to hide even the far side of the cut.
+// Mobile frame limits in metres at z=0. Keep the lower edge anchored
+// when a narrow viewport needs extra height to fit the full width.
 const torsoViews = {
-  home:  { center:1.345, distance:2.15, fov:17.18 },
-  focus: { center:1.198, distance:1.52, fov:13.93 },
+  home:  { bottom:1.000, top:1.670, fov:17.18 },
+  focus: { bottom:.992,  top:1.384, fov:13.93 },
 }
 
 // The default clothed mesh spans 232 mm at the focus plane. Allow room for
@@ -12,9 +12,8 @@ export function torsoFrame(view,aspect,size=.6) {
   if (!base) return null
   const width=.256+.24*Math.max(0,size-.6)
   const slope=Math.tan(base.fov*Math.PI/360)
-  const distance=Math.max(base.distance,width/(2*aspect*slope))
-  // Keep the same lower sight line as the viewport gets taller.
-  return {center:base.center+(distance-base.distance)*slope,distance}
+  const height=Math.max(base.top-base.bottom,width/aspect)
+  return {center:base.bottom+height/2,distance:height/(2*slope)}
 }
 
 export function fieldOfView(view,aspect,compact) {
@@ -28,6 +27,6 @@ export function fieldOfView(view,aspect,compact) {
 // bottom of these two presets while allowing the actual jump to stay visible.
 export function waistCut(view,compact,rise) {
   if (view==='full') return -1
-  if (compact && torsoViews[view]) return .989 + Math.min(0,rise)
+  if (torsoViews[view]) return (compact ? .969 : .995) + Math.min(0,rise)
   return 1.035 + rise
 }

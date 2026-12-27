@@ -158,7 +158,8 @@ export function createBodyTouch(model,canvas,camera) {
     camera.updateMatrixWorld()
     caster.setFromCamera({x:2*x-1,y:1-2*y},camera)
     let hit=null
-    const cut=model.cutY ?? (model.fullBody?-Infinity:1.035+model.root.position.y)
+    // Use the renderer's current plane, including the part below the navel.
+    const cut=model.cutY ?? -Infinity
     for(const s of surfaces) hit=s.trace(caster.ray,cut,hit)
     if(hit) hit.side=model.root.worldToLocal(caster.ray.at(hit.distance,p)).x>=0?'L':'R'
     return hit
