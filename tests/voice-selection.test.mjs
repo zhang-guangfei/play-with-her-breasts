@@ -7,8 +7,8 @@ import { makePlaylist, reviewVoices, voiceSurvey } from '../src/reactions/voice-
 import { createReactions } from '../src/reactions/reactions.mjs'
 
 test('retired take 076 is absent from the archive and cannot return through a saved review', async () => {
-  const {sounds}=JSON.parse(await readFile(new URL('../assets/reactions.json',import.meta.url),'utf8'))
-  const files=unzipSync(await readFile(new URL('../assets/voices.zip',import.meta.url)))
+  const {sounds}=JSON.parse(await readFile(new URL('../src/assets/reactions.json',import.meta.url),'utf8'))
+  const files=unzipSync(await readFile(new URL('../src/assets/voices.zip',import.meta.url)))
   assert.deepEqual(Object.keys(files).sort(),sounds.map(s=>s.name+'.mp3').sort())
   assert.ok(!sounds.some(s=>s.name.endsWith('_076')))
   const saved=voiceSurvey(sounds)

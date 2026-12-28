@@ -17,10 +17,10 @@ const bundle = async (name, define = {}) => {
 // Build offline from the selected data only. Keep audio separate from
 // the editable expression, motion, timing and voice level information.
 const [character, skin, audio, manifest, template, style, mobileStyle, mark, licenses] = await Promise.all([
-  readFile('assets/character.zip'), readFile('assets/skin.png'),
-  readFile('assets/voices.zip'), text('assets/reactions.json'),
+  readFile('src/assets/character.zip'), readFile('src/assets/skin.png'),
+  readFile('src/assets/voices.zip'), text('src/assets/reactions.json'),
   text('src/app/index.html'), text('src/app/lab.css'), text('src/app/mobile.css'),
-  text('src/app/logo.svg'), text('THIRD_PARTY.txt'),
+  text('src/app/logo.svg'), text('vendor/THIRD_PARTY.txt'),
 ])
 const voices = unzipSync(audio)
 const reactions = JSON.parse(manifest)

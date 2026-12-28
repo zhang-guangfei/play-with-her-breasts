@@ -4,11 +4,43 @@
 
 **内容提示**　演示包含成年虚拟角色的裸露画面、互动和成人语音。打开页面后可选「穿衣」，页头的扬声器按钮控制静音。
 
-[打开实验页面](https://zhang-guangfei.github.io/play-with-her-breasts/) · [物理核心](src/physics/index.mjs) · [本地构建](#本地构建)
+[打开实验页面](https://zhang-guangfei.github.io/play-with-her-breasts/) · [手机操作](#手机操作) · [测量方法](#测量方法) · [本地构建](#本地构建) · [源码结构](#源码结构)
+
+## 本地构建
+
+已有单文件的用户可以直接双击 `dist/index.html`，也可以单独复制这个文件离线使用。运行页面需要支持 WebGL 2 的浏览器。
+
+从源码构建需要 Node.js 22 或更新版本。在仓库根目录运行以下命令。
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+构建所需的素材已随源码提供。[构建脚本](scripts/build.mjs) 会将代码、样式、素材和许可打包到 `dist/index.html`。仓库不跟踪本地依赖 `node_modules/` 和构建输出 `dist/`。推送到 `main` 时，[部署工作流](.github/workflows/pages.yml) 会重新测试、构建并发布到 GitHub Pages。
+
+## 源码结构
+
+页面从 [main.mjs](src/app/main.mjs) 启动。单独接入物理模块时可从 [src/physics/index.mjs](src/physics/index.mjs) 和 [骨架适配测试](tests/adapter.test.mjs) 看起。
+
+| 目录 | 内容 |
+| --- | --- |
+| [src/app](src/app) | 页面模板、样式、控件、观测曲线和单文件加载程序 |
+| [src/assets](src/assets) | 构建时内嵌的角色包、皮肤图层、反应数据和录音 |
+| [src/physics](src/physics) | 固定步长求解、骨架适配、接触形变和摩擦 |
+| [src/interaction](src/interaction) | 射线拾取、操作手姿态、阻尼、动作序列 |
+| [src/render](src/render) | 角色加载、材质、灯光、曲面细分和热图 |
+| [src/reactions](src/reactions) | 表情、头颈跟随、语音分档和音效 |
+| [vendor](vendor) | [角色装配与渲染依赖](vendor/character/index.mjs) 和 [第三方库许可](vendor/THIRD_PARTY.txt) |
+| [scripts](scripts) | 离线单文件构建脚本 |
+| [tests](tests) | Node.js 测试和共用的模型加载工具 |
+
+模型、贴图及录音等素材的权利归相应权利人所有。
 
 ## 使用
 
-使用支持 WebGL 2 的浏览器。页面内置运行代码和演示素材，浏览器通常在首次点击后才允许播放声音。右上角的四角图标可切换专注模式，按 Esc 也可退出。专注模式只显示退出按钮，切换时保留声音设置、视角、播放进度和参数。
+浏览器通常在首次点击后才允许播放声音。右上角的四角图标可切换专注模式，按 Esc 也可退出。专注模式只显示退出按钮，切换时保留声音设置、视角、播放进度和参数。
 
 空白处左拖旋转镜头，右拖平移，滚轮缩放。接触时滚轮调整力度，右键联动两侧。「防脱手」会在越界时保留最近的受力点。「视听」中可分别控制人声、交互音和头部跟随。
 
@@ -34,30 +66,3 @@
 5. 用同样的鼠标路径对比 0 和 40 毫秒的手部阻尼，观察手腕角度、指节连续性和跨侧交接。两种设置都使用 90 Hz 的物理步长。
 
 角色其他部位可触发反馈，局部网格形变仅作用于胸部权重区域。模型和参数仅用于实时图形实验，不用于医学测量。
-
-## 本地构建
-
-安装 Node.js 22 或更新版本，进入仓库根目录运行以下命令。
-
-```sh
-npm ci
-npm test
-npm run build
-```
-
-双击生成的 `dist/index.html` 即可离线运行，也可以单独复制这个文件。构建只读取仓库里的素材，不依赖本地游戏目录或其他工程。推送到 `main` 时，[部署工作流](.github/workflows/pages.yml) 先运行测试，再将 `dist` 发布到 GitHub Pages。
-
-## 源码结构
-
-| 目录 | 作用 |
-| --- | --- |
-| [src/app](src/app) | 页面、控件、专注模式、观测曲线和单页启动器 |
-| [src/physics](src/physics) | 固定步长求解、骨架适配、接触形变和摩擦 |
-| [src/interaction](src/interaction) | 射线拾取、操作手姿态、阻尼、动作序列 |
-| [src/render](src/render) | 角色加载、材质、灯光、曲面细分和热图 |
-| [src/reactions](src/reactions) | 表情、头颈跟随、语音分档和音效 |
-| [assets](assets) | 精简角色包、皮肤图层、表情及反应数据和选定人声 |
-| [vendor/character](vendor/character) | 独立的角色装配和渲染依赖，入口为 `index.mjs` |
-| [scripts](scripts) · [tests](tests) | 构建脚本及 Node.js 测试 |
-
-第三方库许可见 [THIRD_PARTY.txt](THIRD_PARTY.txt)，同时随 HTML 附带。模型、贴图及录音等素材的权利归相应权利人所有。

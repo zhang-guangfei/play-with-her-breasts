@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 // Read the same package as the demo, but leave textures and audio out of
 // the test process. Parse fresh scenes so one test cannot alter another.
 export async function character() {
-  const bytes = await readFile(new URL('../assets/character.zip', import.meta.url))
+  const bytes = await readFile(new URL('../src/assets/character.zip', import.meta.url))
   const zip = unzipSync(bytes, {
     filter: entry => entry.name === 'assembly.json' || /^models\/.+\.glb$/.test(entry.name),
   })
